@@ -1,10 +1,10 @@
 # Lär känna din stad
 
-Home → country → city → four places. The entire guide follows the app’s Swedish/English setting, including descriptions, challenges, counters, map actions, stamps and errors. English landmark text is exhaustive by ID in `src/city-copy.ts`; new cities must also supply an `en` name and description. Each place has a short read-aloud description, an outdoor mini-challenge, a map link and a one-time 50 XP check-in per child.
+Home → country → city → four or five places. The entire guide follows the app’s Swedish/English setting, including descriptions, challenges, counters, map actions, stamps and errors. English landmark text is exhaustive by ID in `src/city-copy.ts`; new cities must also supply an `en` name and description. Each place has a short read-aloud description, an outdoor mini-challenge, a map link and a one-time 50 XP check-in per child.
 
 `src/cities.ts` is the catalogue: add a country to `countries`, add its cities with matching `countryId`, then add stable landmark IDs in `src/landmarks.ts` and reference them in `landmarkIds`. No navigation screen changes are needed for another country. Keep IDs globally unique and stable.
 
-Göteborg now shows Läppstiftet, Slottsskogen, Skansen Kronan and Poseidon. Stockholm shows Stadshuset, Kungliga slottet, Stortorget and Vasamuseet. All challenges can be done outdoors; museum admission is not required. City counters count that city's four places only. Previously saved visits to the four older Göteborg places retain their XP and reward progress. Those retired IDs cannot receive a new check-in. Existing Göteborg deep links remain supported.
+Göteborg now shows Läppstiftet, Slottsskogen, Skansen Kronan and Poseidon. Stockholm shows Stadshuset, Kungliga slottet, Stortorget and Vasamuseet. All challenges can be done outdoors; museum admission is not required. City counters count only that city’s catalogue entries (four for Göteborg/Stockholm, five for each added city). Previously saved visits to the four older Göteborg places retain their XP and reward progress. Those retired IDs cannot receive a new check-in. Existing Göteborg deep links remain supported.
 
 Checks: `node scripts/check-cities.cjs` covers catalogue relationships, coordinates/map links, per-city progress, both journal versions, old XP and rewards, duplicate check-ins, independent child profiles and JSON persistence.
 
@@ -25,3 +25,39 @@ Every landmark has a photo action. Camera and system photo picker lead to a prev
 City photos use the existing album detail, stories, colouring, artwork, sharing/printing, slideshow and family-book PDF features. Titles and city names follow Swedish/English, including Stockholm postcards and exported books. Files are copied into the normal memory directory; a failed journal write removes only the new copy. Camera results are ignored after leaving or switching profiles, and a queued save rejects a changed active profile.
 
 `node scripts/check-city-photos.cjs` exercises camera/picker handlers, cancellation/denial, preview and explicit save, late results, profile isolation, file rollback, persistence and one-time XP.
+
+## Expanded Swedish catalogue (2026-12-01)
+
+`src/sweden-cities.ts` supplies eight more cities and their 40 bilingual landmarks. All are referenced by the existing catalogue, with the same maps, photo capture, shared album, check-in and XP behaviour. Original IDs and visits remain unchanged. The guide now contains 10 cities and 48 active places.
+
+| City | Five places |
+| --- | --- |
+| Malmö | Turning Torso, Malmöhus slott, Sankt Petri kyrka, Lilla torg, Slottsmöllan |
+| Helsingborg | Kärnan, Terrasstrapporna, Rådhuset, Mariakyrkan, Dunkers kulturhus |
+| Kalmar | Kalmar slott, Domkyrkan, Gamla vattentornet, Klapphuset, Västerport |
+| Uppsala | Domkyrkan, Slottet, Botaniska trädgården, Carolina Rediviva, Kungshögarna |
+| Lund | Domkyrkan, Lundagård, Universitetshuset, Kulturen, Allhelgonakyrkan |
+| Visby | Norderport, Kruttornet, Sankta Maria domkyrka, Almedalen, Botaniska trädgården |
+| Kiruna | Kristallen, Klocktornet, Kiruna kyrka, Luossavaara, Hjalmar Lundbohmsgården |
+| Östersund | Rådhuset, Badhusparken, Jamtli, Frösöstenen, Frösö kyrka |
+
+Descriptions and challenges are original Swedish/English text. Activities use public outdoor paths; no ticket is needed. Kiruna church coordinates use its relocated 2025 site; the house uses its relocated site on Lotten Erikssons gata. Luossavaara links to Luossabacken at the foot of the slope, not the summit. Klocktornet links to the square beside the new city hall.
+
+Fact references, checked 2026-12-01:
+- https://visitsweden.com/where-to-go/southern-sweden/malmo/
+- https://visithelsingborg.com/uppleva-gora/latvardagenvanta/
+- https://stadslexikon.helsingborg.se/helsingborgsmotiv/
+- https://kalmar.com/upptack/kultur-och-historia/historiska-byggnader
+- https://destinationuppsala.se/se-gora-ata-kategori/sevardheter/
+- https://www.uu.se/vara-botaniska-tradgardar/besok-vara-tradgardar/hitta-hit
+- https://www.svenskakyrkan.se/lund/lundsdomkyrka/planera-ditt-besok
+- https://lund.se/uppleva-och-gora/natur-lekplatser-och-parker/parker/lundagard
+- https://gotland.com/besoka-uppleva/kultur-noje/en-dag-i-visby/
+- https://kiruna.se/stadsomvandling/startsida/invanare/kirunas-gamla-stadsplan/kiruna-kyrka.html
+- https://kiruna.se/konst-och-kulturhistoria/startsida/kulturmiljoer/kulturstigar/kiruna-stadsvandring/kristallen--kin-museum.html
+- https://kirunalapland.se/aktiviteter/hjalmar-lundbohmsgarden/
+- https://kiruna.se/uppleva--gora/utomhusaktiviteter/luossavaara-fritidsanlaggning.html
+- https://visitostersund.se/vandra-i-ostersund/
+- https://visitostersund.se/froson/
+
+Coordinates cross-checked using Wikimedia coordinate data and OpenStreetMap/Nominatim. OpenStreetMap data © OpenStreetMap contributors, ODbL: https://www.openstreetmap.org/copyright. Map buttons open the external provider with latitude/longitude and retain its navigation behaviour.
