@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Image, Linking, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { locate } from '../src/location';
-import { areas, categories, missions, quickTags } from '../src/missions';
+import { categories, missions, missionPlaceTags, quickTags } from '../src/missions';
 import { savePhoto, useJournal, type Coordinates, type Place } from '../src/store';
 import { milestones, missionXP, rewardsCopy, type Milestone } from '../src/rewards';
 import { copy } from '../src/text';
@@ -227,8 +227,8 @@ export default function MissionScreen() {
           value={place ? 'tag' in place ? quickTags[place.tag][language] : place.text : ''}
           onChangeText={value => { edited.current = true; setPlace({ text: value }); }} />
         <View style={styles.row}>
-          {Object.entries(quickTags).map(([tag, label]) => (
-            <Chip key={tag} label={label[language]} selected={Boolean(place && 'tag' in place && place.tag === tag)}
+          {missionPlaceTags.map(tag => (
+            <Chip key={tag} label={quickTags[tag][language]} selected={Boolean(place && 'tag' in place && place.tag === tag)}
               onPress={() => {
                 if (locked.current) return;
                 edited.current = true;
@@ -258,7 +258,6 @@ export default function MissionScreen() {
           </View>
           <Text style={styles.heading}>{mission.title[language]}</Text>
           <Text style={styles.body}>{mission.description[language]}</Text>
-          <Text style={styles.small}>{areas[mission.category][language]}</Text>
         </View>
         <Button title={t.camera} icon="camera-outline" tone="yellow" disabled={busy} onPress={() => { void takePhoto(); }} />
         <Button title={t.browseMissions} icon="list-outline" tone="quiet" disabled={busy} onPress={() => setBrowsing(true)} />
