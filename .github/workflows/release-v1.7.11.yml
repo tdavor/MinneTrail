@@ -1,0 +1,56 @@
+name: Publish verified MinneTrail 1.7.11
+on:
+  push:
+    branches: ["release/v1.7.11"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the tested source and tag the exact merged tree
+        run: |
+          set -euo pipefail
+          source_sha="f896c62fbe726fab7711ee5746f274ea308a6336"
+          release_sha="5d3d85790dec194566740748341c75735c9aba4b"
+          source_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$source_sha" --jq '.tree.sha')"
+          release_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$release_sha" --jq '.tree.sha')"
+          [[ "$source_tree" == "$release_tree" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46728000231" > run.json
+          jq -e --arg sha "$source_sha" '.conclusion == "success" and .head_sha == $sha' run.json
+          tag="v1.7.11"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$release_sha"
+          fi
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "$release_sha" ]]
+      - name: Download and verify signed APK and AAB
+        run: |
+          set -euo pipefail
+          source_sha="f896c62fbe726fab7711ee5746f274ea308a6336"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15532996786" > apk.json
+          jq -e --arg sha "$source_sha" '.name == "signed-apk-github" and .expired == false and .workflow_run.head_sha == $sha' apk.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15532996786/zip" > apk.zip
+          echo "715a9a72bd2bb99f785ccb099911b6f55bc29a56def64b54191f17bbe19f32e5  apk.zip" | sha256sum --check
+          unzip -j apk.zip "Vastkustbus-v1.7.11.apk"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15531873040" > aab.json
+          jq -e --arg sha "$source_sha" '.name == "signed-google-play-bundle" and .expired == false and .workflow_run.head_sha == $sha' aab.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15531873040/zip" > aab.zip
+          echo "af519a1489500d4c709e1b021cb79423316fea9e32aecd59b85783f191ee48ef  aab.zip" | sha256sum --check
+          unzip -j aab.zip
+          sha256sum --check MinneTrail-v1.7.11.aab.sha256
+          sha256sum Vastkustbus-v1.7.11.apk MinneTrail-v1.7.11.aab > SHA256SUMS.txt
+      - name: Publish the verified release
+        run: |
+          set -euo pipefail
+          tag="v1.7.11"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "5d3d85790dec194566740748341c75735c9aba4b" ]]
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "MinneTrail 1.7.11" --notes "SV: Rättar GitHub-uppdateringar efter namnbytet till MinneTrail. En färdig APK kunde felaktigt visas som under förberedelse eftersom dess nya GitHub-adress avvisades. Uppdateraren använder nu rätt API-adress och godtar de exakta officiella gamla och nya adresserna, med kvarvarande SHA-256- och storlekskontroller. Installera denna APK manuellt över den befintliga appen en gång; avinstallera inte appen. EN: Fixes GitHub updates after the repository rename. Published APKs were incorrectly reported as being prepared because their canonical download URL was rejected. Uses canonical API endpoints and validates exact official canonical/legacy paths while preserving size and SHA-256 checks. Existing GitHub installations need one manual APK installation over the existing app; do not uninstall. Missions, photos and progress are preserved. Version 1.7.11 (27), se.minnetrail.app. APK: GitHub edition. AAB: Google Play edition." --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$tag" Vastkustbus-v1.7.11.apk MinneTrail-v1.7.11.aab MinneTrail-v1.7.11.aab.sha256 SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$tag" --draft=false --latest --repo "$GITHUB_REPOSITORY"
