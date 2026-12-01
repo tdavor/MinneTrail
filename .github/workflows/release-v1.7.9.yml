@@ -1,0 +1,56 @@
+name: Publish verified MinneTrail 1.7.9
+on:
+  push:
+    branches: ["release/v1.7.9"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the tested source and tag the exact merged tree
+        run: |
+          set -euo pipefail
+          source_sha="e4ad59a3a3a6c2cad5c89d3c074397e8ce106c14"
+          release_sha="d2956a03cd2d08e810cd6f93bef72ff7113accf0"
+          source_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$source_sha" --jq '.tree.sha')"
+          release_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$release_sha" --jq '.tree.sha')"
+          [[ "$source_tree" == "$release_tree" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46717537841" > run.json
+          jq -e --arg sha "$source_sha" '.conclusion == "success" and .head_sha == $sha' run.json
+          tag="v1.7.9"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$release_sha"
+          fi
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "$release_sha" ]]
+      - name: Download and verify signed APK and AAB
+        run: |
+          set -euo pipefail
+          source_sha="e4ad59a3a3a6c2cad5c89d3c074397e8ce106c14"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15524682745" > apk.json
+          jq -e --arg sha "$source_sha" '.name == "signed-apk-github" and .expired == false and .workflow_run.head_sha == $sha' apk.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15524682745/zip" > apk.zip
+          echo "20f91879de07ba342dc6e92485f651888dfdf8cdbce36ee0973729cda7701bfd  apk.zip" | sha256sum --check
+          unzip -j apk.zip "Vastkustbus-v1.7.9.apk"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15525192421" > aab.json
+          jq -e --arg sha "$source_sha" '.name == "signed-google-play-bundle" and .expired == false and .workflow_run.head_sha == $sha' aab.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15525192421/zip" > aab.zip
+          echo "e4cd3fafca1a1f51e794888a8db3ac947d89962ced3d308515a72e5ecb9f18bf  aab.zip" | sha256sum --check
+          unzip -j aab.zip
+          sha256sum --check MinneTrail-v1.7.9.aab.sha256
+          sha256sum Vastkustbus-v1.7.9.apk MinneTrail-v1.7.9.aab > SHA256SUMS.txt
+      - name: Publish the verified release
+        run: |
+          set -euo pipefail
+          tag="v1.7.9"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "d2956a03cd2d08e810cd6f93bef72ff7113accf0" ]]
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "MinneTrail 1.7.9" --notes "SV: Vanliga uppdrag visar inte längre förslag på områden i Göteborg. Platsförslagen är nu allmänna och uppdragens svenska och engelska texter fungerar på fler platser. Stadsguider, sparade foton, tidigare platsnamn och XP bevaras. EN: Ordinary missions no longer suggest Göteborg neighbourhoods. New location suggestions are generic, and Swedish and English mission text works in more places. City guides, saved photos, historical place labels and XP are preserved. APK: GitHub edition. AAB: Google Play edition. Version 1.7.9 (25), se.minnetrail.app. Automated checks and both Android builds passed." --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$tag" Vastkustbus-v1.7.9.apk MinneTrail-v1.7.9.aab MinneTrail-v1.7.9.aab.sha256 SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$tag" --draft=false --latest --repo "$GITHUB_REPOSITORY"
