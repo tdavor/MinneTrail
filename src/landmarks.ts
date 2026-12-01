@@ -1,3 +1,4 @@
+import { swedenLandmarks } from './sweden-cities';
 export const landmarkCheckInXP = 50;
 
 // Stable IDs keep existing stamps and XP when the city guide is reorganised.
@@ -58,6 +59,7 @@ export const landmarks = [
     challenge: 'Titta på museet utifrån och leta efter masterna på taket. Stå bredvid varandra och låtsas styra ett stort skepp.',
     latitude: 59.3280, longitude: 18.0914,
   },
+  ...swedenLandmarks,
 ] as const;
 
 // These four former Göteborg entries are no longer shown in the four-stop guide.

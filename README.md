@@ -48,6 +48,16 @@ Explore cities, famous landmarks and historical locations through child-friendly
 🇸🇪 **Sweden**
 - Gothenburg
 - Stockholm
+- Malmö
+- Helsingborg
+- Kalmar
+- Uppsala
+- Lund
+- Visby
+- Kiruna
+- Östersund
+
+The eight newer cities each include five places to discover together.
 
 Each featured location includes:
 

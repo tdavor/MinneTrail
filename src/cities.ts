@@ -1,3 +1,4 @@
+import { swedenCities } from './sweden-cities';
 import { landmarks, restoreLandmarkVisits, type Landmark } from './landmarks';
 import type { Icon } from './ui';
 
@@ -28,6 +29,7 @@ export const cities: readonly City[] = [
     icon: 'business-outline', color: '#EDE4FA',
     landmarkIds: ['stockholm-stadshuset', 'stockholm-slottet', 'stockholm-stortorget', 'stockholm-vasa'],
   },
+  ...swedenCities,
 ];
 
 export function cityLandmarks(city: City): Landmark[] {
