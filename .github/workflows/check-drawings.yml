@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  RELEASE_TAG: v1.7.8
+  RELEASE_TAG: v1.7.9
 
 
 jobs:
@@ -165,6 +165,6 @@ jobs:
         with:
           name: signed-google-play-bundle
           path: |
-            MinneTrail-v1.7.8.aab
-            MinneTrail-v1.7.8.aab.sha256
+            MinneTrail-v1.7.9.aab
+            MinneTrail-v1.7.9.aab.sha256
           if-no-files-found: error
