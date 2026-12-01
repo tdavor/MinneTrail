@@ -21,7 +21,9 @@ export function newerVersion(installed: string, response: unknown): string | und
   if (latest !== current) return latest.join('.');
 }
 
-const repo = 'tdavor/Vastkustbus';
+const repo = 'tdavor/MinneTrail';
+// Accept only official canonical/legacy paths after the repository rename.
+const releaseRepos = [repo, 'tdavor/Vastkustbus'];
 export const latestReleaseUrl = `https://api.github.com/repos/${repo}/releases/latest`;
 export const latestTagsUrl = `https://api.github.com/repos/${repo}/tags?per_page=100`;
 
@@ -33,9 +35,9 @@ export function availableAPK(installed: string, response: unknown) {
   const version = newerVersion(installed, [{ name: tag }]);
   if (!version || !Array.isArray(release.assets)) return;
   const filename = `Vastkustbus-${tag}.apk`;
-  const url = `https://github.com/${repo}/releases/download/${tag}/${filename}`;
-  const asset = release.assets.find(item => item?.name === filename && item.browser_download_url === url);
+  const urls = releaseRepos.map(repository => `https://github.com/${repository}/releases/download/${tag}/${filename}`);
+  const asset = release.assets.find(item => item?.name === filename && urls.includes(item.browser_download_url));
   if (asset?.state !== 'uploaded' || !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > 120 * 1024 * 1024
     || typeof asset.digest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(asset.digest)) return;
-  return { version, filename, url, size: asset.size as number, sha256: asset.digest.slice(7) as string };
+  return { version, filename, url: asset.browser_download_url as string, size: asset.size as number, sha256: asset.digest.slice(7) as string };
 }

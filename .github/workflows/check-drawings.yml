@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  RELEASE_TAG: v1.7.10
+  RELEASE_TAG: v1.7.11
 
 
 jobs:
@@ -96,6 +96,7 @@ jobs:
           node scripts/check-family-book.cjs
           node scripts/check-seasons.cjs
           node scripts/check-hold-reset.cjs
+          node scripts/check-updates.cjs
           node scripts/check-play-safety.cjs
           node scripts/check-cities.cjs
           node scripts/check-city-photos.cjs
@@ -165,6 +166,6 @@ jobs:
         with:
           name: signed-google-play-bundle
           path: |
-            MinneTrail-v1.7.10.aab
-            MinneTrail-v1.7.10.aab.sha256
+            MinneTrail-v1.7.11.aab
+            MinneTrail-v1.7.11.aab.sha256
           if-no-files-found: error
