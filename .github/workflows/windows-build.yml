@@ -53,14 +53,34 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: actions/setup-python@v5
-        # Only the trusted Python installer process needs to run its setup.ps1.
-        # Do not change the machine/user PowerShell execution policy.
-        env:
-          PSExecutionPolicyPreference: Bypass
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.12'
-          architecture: x64
+          enable-cache: false
+          activate-environment: false
+      - name: Install isolated Python without MSI or registry changes
+        env:
+          UV_PYTHON_NO_REGISTRY: '1'
+        run: |
+          $root = Join-Path ([System.IO.Path]::GetPathRoot($env:RUNNER_WORKSPACE)) 'mtb-minnetrail'
+          $marker = Join-Path $root '.minnetrail-build-root'
+          if ((Test-Path $root) -and (!(Test-Path $marker) -or ((Get-Content $marker -Raw).Trim() -ne 'tdavor/MinneTrail'))) {
+            throw 'Refusing to use an unmarked or foreign build directory.'
+          }
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          Set-Content -Path $marker -Value 'tdavor/MinneTrail' -Encoding ascii
+          $env:UV_PYTHON_INSTALL_DIR = Join-Path $root 'python'
+          $env:UV_CACHE_DIR = Join-Path $root 'uv-cache'
+          uv python install --install-dir $env:UV_PYTHON_INSTALL_DIR --no-bin 3.12
+          if ($LASTEXITCODE -ne 0) { throw 'Isolated Python download failed.' }
+          $python = (uv python find --managed-python 3.12).Trim()
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $python)) { throw 'Isolated Python missing.' }
+          & $python --version
+          if ($LASTEXITCODE -ne 0) { throw 'Python verification failed.' }
+          (Split-Path $python) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "UV_PYTHON_INSTALL_DIR=$env:UV_PYTHON_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          'UV_PYTHON_NO_REGISTRY=1' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "UV_CACHE_DIR=$env:UV_CACHE_DIR" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Check builder safety
         run: python -m unittest discover -s scripts/ci -p "test_*.py" -v
       - name: Prepare dedicated short Windows paths

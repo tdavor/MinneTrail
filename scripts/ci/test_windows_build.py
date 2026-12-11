@@ -12,6 +12,22 @@ spec.loader.exec_module(builder)
 
 
 class BuildSafetyTests(unittest.TestCase):
+    def test_short_checkout_preserves_native_module_android_sources(self):
+        with tempfile.TemporaryDirectory() as temp:
+            checkout = Path(temp) / 'checkout'
+            checkout.mkdir()
+            for name in ['android/app/generated.txt', 'modules/informative-drawings/android/build.gradle',
+                         'modules/informative-drawings/android/src/main/Module.kt', 'node_modules/dependency.txt']:
+                path = checkout / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('source')
+            target = Path(temp) / 'short'
+            builder.copy_checkout(checkout, target)
+            self.assertFalse((target / 'android').exists())
+            self.assertFalse((target / 'node_modules').exists())
+            self.assertTrue((target / 'modules/informative-drawings/android/build.gradle').exists())
+            self.assertTrue((target / 'modules/informative-drawings/android/src/main/Module.kt').exists())
+
     def test_cleanup_refuses_unmarked_or_foreign_directory(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

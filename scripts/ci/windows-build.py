@@ -41,6 +41,15 @@ def set_env(key, value):
         stream.write(f'{key}={value}\n')
 
 
+def copy_checkout(checkout, source):
+    def ignore(directory, names):
+        ignored = {name for name in names if name in {'.git', 'node_modules', '__pycache__'} or name.endswith('.pyc')}
+        if Path(directory) == checkout:
+            ignored.update(set(names) & {'android', 'dist', '.expo', '.model-cache', 'runner-output'})
+        return ignored
+    shutil.copytree(checkout, source, ignore=ignore)
+
+
 def prepare():
     if os.name != 'nt':
         raise RuntimeError('This workflow requires the registered Windows runner')
@@ -55,8 +64,7 @@ def prepare():
     if source.exists():
         shutil.rmtree(source)
     checkout = Path(os.environ['GITHUB_WORKSPACE'])
-    shutil.copytree(checkout, source, ignore=shutil.ignore_patterns(
-        '.git', 'node_modules', 'android', 'dist', '.expo', '.model-cache', '__pycache__', '*.pyc'))
+    copy_checkout(checkout, source)
     for key, value in {
         'MINNETRAIL_BUILD_ROOT': root,
         'MINNETRAIL_SOURCE_ROOT': source,
