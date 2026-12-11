@@ -32,7 +32,7 @@ jobs:
         distribution: [github, play]
     defaults:
       run:
-        shell: powershell
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ". '{0}'"
     env:
       CI: 'true'
       EXPO_NO_TELEMETRY: '1'
