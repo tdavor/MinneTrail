@@ -1,0 +1,78 @@
+import importlib.util
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+spec = importlib.util.spec_from_file_location('builder', Path(__file__).with_name('windows-build.py'))
+builder = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(builder)
+
+
+class BuildSafetyTests(unittest.TestCase):
+    def test_cleanup_refuses_unmarked_or_foreign_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'src').mkdir()
+            (root / 'src/keep.txt').write_text('keep')
+            with self.assertRaises(RuntimeError):
+                builder.cleanup(root)
+            (root / '.minnetrail-build-root').write_text('other-project')
+            with self.assertRaises(RuntimeError):
+                builder.cleanup(root)
+            self.assertTrue((root / 'src/keep.txt').exists())
+
+    def test_cleanup_only_removes_generated_minne_trail_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / 'project'
+            root.mkdir()
+            (root / '.minnetrail-build-root').write_text('tdavor/MinneTrail')
+            for name in ['src', 'sdk', 'gradle', 'model-python']:
+                (root / name).mkdir()
+                (root / name / 'data').write_text('data')
+            checkout = Path(temp) / 'checkout'
+            (checkout / 'runner-output').mkdir(parents=True)
+            other = Path(temp) / 'other-runner'
+            other.mkdir()
+            with patch.dict(os.environ, {'GITHUB_WORKSPACE':str(checkout)}):
+                builder.cleanup(root)
+            self.assertFalse((root / 'src').exists())
+            self.assertFalse((checkout / 'runner-output').exists())
+            for name in ['sdk', 'gradle', 'model-python']:
+                self.assertTrue((root / name / 'data').exists())
+            self.assertTrue(other.exists())
+
+    def test_packaged_model_must_match_built_model(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            model = root / 'modules/informative-drawings/android/src/main/assets/models/informative-style1.onnx'
+            model.parent.mkdir(parents=True)
+            model.write_bytes(b'checked-model')
+            apk = root / 'app.apk'
+            with zipfile.ZipFile(apk, 'w') as archive:
+                archive.writestr('assets/models/informative-style1.onnx', b'checked-model')
+            builder.verify_model(apk, 'assets/models/informative-style1.onnx', root)
+            model.write_bytes(b'different-model')
+            with self.assertRaises(RuntimeError):
+                builder.verify_model(apk, 'assets/models/informative-style1.onnx', root)
+
+    def test_play_validation_rejects_sensitive_permissions_and_wrong_version(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'app.json').write_text('{"expo":{"version":"1.7.11","android":{"versionCode":27}}}')
+            xml = '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="se.minnetrail.app" android:versionCode="27" android:versionName="1.7.11">{permissions}<application /></manifest>'
+            def check(document):
+                with patch.object(builder, 'run', side_effect=['', document]), patch.object(builder, 'verify_model'):
+                    builder.validate_play('bundle.aab', 'tool.jar', root)
+            check(xml.format(permissions=''))
+            for permission in ['ACCESS_FINE_LOCATION','ACCESS_BACKGROUND_LOCATION','REQUEST_INSTALL_PACKAGES','AD_ID']:
+                with self.assertRaises(RuntimeError):
+                    check(xml.format(permissions=f'<uses-permission android:name="android.permission.{permission}" />'))
+            with self.assertRaises(RuntimeError):
+                check(xml.format(permissions='').replace('versionCode="27"', 'versionCode="26"'))
+
+
+if __name__ == '__main__':
+    unittest.main()
