@@ -1,0 +1,56 @@
+name: Publish verified MinneTrail 1.7.12
+on:
+  push:
+    branches: ["release/v1.7.12"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the tested source and tag the exact merged tree
+        run: |
+          set -euo pipefail
+          source_sha="8a92664474b23b733af629fb8723c6d87fbdb848"
+          release_sha="ca41fda2440d8c82e431c2f473058be9bd920175"
+          source_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$source_sha" --jq '.tree.sha')"
+          release_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$release_sha" --jq '.tree.sha')"
+          [[ "$source_tree" == "$release_tree" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48841423224" > run.json
+          jq -e --arg sha "$source_sha" '.conclusion == "success" and .head_sha == $sha' run.json
+          tag="v1.7.12"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$release_sha"
+          fi
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "$release_sha" ]]
+      - name: Download and verify signed APK and AAB
+        run: |
+          set -euo pipefail
+          source_sha="8a92664474b23b733af629fb8723c6d87fbdb848"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16554657528" > apk.json
+          jq -e --arg sha "$source_sha" '.name == "signed-apk-github" and .expired == false and .workflow_run.head_sha == $sha' apk.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16554657528/zip" > apk.zip
+          echo "54b8fef756345a357e15b38078b84e287385fd98a5823216bd0161b8dfe2a0f7  apk.zip" | sha256sum --check
+          unzip -j apk.zip "Vastkustbus-v1.7.12.apk"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16556895091" > aab.json
+          jq -e --arg sha "$source_sha" '.name == "signed-google-play-bundle" and .expired == false and .workflow_run.head_sha == $sha' aab.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16556895091/zip" > aab.zip
+          echo "08ce5ef9f55a43071d2d4daf0f048d2f805ac9c683f96f8ce5ddde9c6c42ec31  aab.zip" | sha256sum --check
+          unzip -j aab.zip
+          sha256sum --check MinneTrail-v1.7.12.aab.sha256
+          sha256sum Vastkustbus-v1.7.12.apk MinneTrail-v1.7.12.aab > SHA256SUMS.txt
+      - name: Publish the verified release
+        run: |
+          set -euo pipefail
+          tag="v1.7.12"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "ca41fda2440d8c82e431c2f473058be9bd920175" ]]
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "MinneTrail 1.7.12" --notes "SV: Tio nya uppdrag i Förälder och barn med material, tid och gemensamma steg. Nya uppdragsavslut ger 30/60/90/120 XP efter aktivitetens omfattning; tidigare intjänade poäng och fotominnen bevaras. Fem nya anpassningsbara familjekuponger i Skattkistan. Stadsguiden visar kontakt för förslag: tdavor@gmail.com. Alla tillägg finns på svenska och engelska. EN: Ten new Parent & Child projects with materials, duration and shared steps. New completions award 30/60/90/120 XP by effort while existing earned points and memories are preserved. Five new customisable family reward coupons and city-guide suggestions contact: tdavor@gmail.com. All additions support Swedish and English. Version 1.7.12 (28), se.minnetrail.app. APK: GitHub edition. AAB: Google Play edition." --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$tag" Vastkustbus-v1.7.12.apk MinneTrail-v1.7.12.aab MinneTrail-v1.7.12.aab.sha256 SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$tag" --draft=false --latest --repo "$GITHUB_REPOSITORY"
