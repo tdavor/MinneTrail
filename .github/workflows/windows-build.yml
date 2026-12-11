@@ -1,0 +1,136 @@
+name: Windows Android builder
+
+on:
+  workflow_call:
+    inputs:
+      source_ref:
+        type: string
+        required: true
+      release_tag:
+        type: string
+        default: ''
+      build_only:
+        type: boolean
+        default: false
+    secrets:
+      ANDROID_SIGNING_KEY_BASE64:
+        required: false
+      ANDROID_SIGNING_CERT_BASE64:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        distribution: [github, play]
+    defaults:
+      run:
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ". '{0}'"
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_DISTRIBUTION: ${{ matrix.distribution }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          settings-path: ${{ runner.temp }}/minnetrail-maven
+          overwrite-settings: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.12'
+          enable-cache: false
+          activate-environment: false
+      - name: Install isolated Python without MSI or registry changes
+        env:
+          UV_PYTHON_NO_REGISTRY: '1'
+        run: |
+          $root = Join-Path ([System.IO.Path]::GetPathRoot($env:RUNNER_WORKSPACE)) 'mtb-minnetrail'
+          $marker = Join-Path $root '.minnetrail-build-root'
+          if ((Test-Path $root) -and (!(Test-Path $marker) -or ((Get-Content $marker -Raw).Trim() -ne 'tdavor/MinneTrail'))) {
+            throw 'Refusing to use an unmarked or foreign build directory.'
+          }
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          Set-Content -Path $marker -Value 'tdavor/MinneTrail' -Encoding ascii
+          $env:UV_PYTHON_INSTALL_DIR = Join-Path $root 'python'
+          $env:UV_CACHE_DIR = Join-Path $root 'uv-cache'
+          uv python install --install-dir $env:UV_PYTHON_INSTALL_DIR --no-bin 3.12
+          if ($LASTEXITCODE -ne 0) { throw 'Isolated Python download failed.' }
+          $python = (uv python find --managed-python 3.12).Trim()
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $python)) { throw 'Isolated Python missing.' }
+          & $python --version
+          if ($LASTEXITCODE -ne 0) { throw 'Python verification failed.' }
+          (Split-Path $python) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "UV_PYTHON_INSTALL_DIR=$env:UV_PYTHON_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          'UV_PYTHON_NO_REGISTRY=1' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "UV_CACHE_DIR=$env:UV_CACHE_DIR" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Check builder safety
+        run: python -m unittest discover -s scripts/ci -p "test_*.py" -v
+      - name: Prepare dedicated short Windows paths
+        run: python scripts/ci/windows-build.py prepare
+      - name: Check signing credentials
+        if: ${{ !inputs.build_only }}
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
+          SIGNING_CERT_BASE64: ${{ secrets.ANDROID_SIGNING_CERT_BASE64 }}
+        run: |
+          if (!$env:SIGNING_KEY_BASE64 -or !$env:SIGNING_CERT_BASE64) {
+            throw 'The existing Android signing credentials are required.'
+          }
+      - name: Install verified Android command-line tools and SDK packages
+        run: python scripts/ci/windows-build.py sdk
+      - name: Prepare and verify offline drawing model
+        run: python scripts/ci/windows-build.py model
+      - name: Check app and build APK and AAB
+        run: python scripts/ci/windows-build.py build
+      - name: Sign and verify existing app identity
+        if: ${{ !inputs.build_only }}
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
+          SIGNING_CERT_BASE64: ${{ secrets.ANDROID_SIGNING_CERT_BASE64 }}
+        run: python scripts/ci/windows-build.py sign
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.build_only }}
+        with:
+          name: signed-apk-${{ matrix.distribution }}
+          path: runner-output/Vastkustbus-*.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.build_only && matrix.distribution == 'play' }}
+        with:
+          name: signed-google-play-bundle
+          path: |
+            runner-output/MinneTrail-*.aab
+            runner-output/MinneTrail-*.aab.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.build_only }}
+        with:
+          name: unsigned-apk-${{ matrix.distribution }}
+          path: runner-output/unsigned-*.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove generated files and preserve reusable caches
+        if: ${{ always() && env.MINNETRAIL_BUILD_ROOT != '' }}
+        run: python scripts/ci/windows-build.py cleanup
