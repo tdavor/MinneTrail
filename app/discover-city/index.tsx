@@ -15,6 +15,7 @@ export default function DiscoverCity() {
       <Ionicons name="compass-outline" size={36} color={colors.forest} accessible={false} />
       <Text accessibilityRole="header" style={[styles.title, { flex: 1 }]}>{t.title}</Text>
     </View>
+    <Text style={styles.small}>{t.suggestPlace}</Text>
     <Text style={styles.body}>{t.intro}</Text>
     {countries.map(item => localizeCountry(item, journal.language)).map(country => <View key={country.id} style={[styles.card, { backgroundColor: country.color }]}>
       <Text accessibilityRole="header" style={styles.heading}>{country.name}</Text>

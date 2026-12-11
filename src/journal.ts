@@ -1,7 +1,7 @@
 import { restoreSeasonalPlaces, type SeasonalPlace } from './seasons';
-import type { Avatar, Language } from './missions';
+import { missions, type Avatar, type Language } from './missions';
 import { landmarks, landmarkXP, restoreLandmarkVisits } from './landmarks';
-import { currentRun, initialRewards, reachedMilestones, totalXP, type Rewards } from './rewards';
+import { currentRun, initialRewards, missionXP, reachedMilestones, totalXP, type Milestone, type Rewards } from './rewards';
 
 export type Coordinates = { latitude: number; longitude: number };
 export type Place = { text: string } | { tag: string };
@@ -89,4 +89,27 @@ export function editMemory(player: Player, id: string, change: MemoryExtras): Pl
   }
   if (next.story === memory.story && next.coloredPhoto === memory.coloredPhoto) return player;
   return { ...player, memories: player.memories.map(item => item === memory ? next : item) };
+}
+
+// Completed memories keep the XP they earned, including points from older versions.
+export function completeMission(player: Player, memory: Omit<Memory, 'xp'>): {
+  player: Player; earned: number; unlocked: Milestone[];
+} {
+  const duplicate = player.memories.find(item => item.id === memory.id);
+  if (duplicate) return { player, earned: duplicate.xp, unlocked: [] };
+  const mission = missions.find(item => item.id === memory.missionId);
+  if (!mission || (mission.category === 'legendary' && !player.rewards.unlocked.includes(1000))) {
+    throw new Error('Mission is unavailable');
+  }
+  const active = currentRun(player.memories, player.previousRunCount);
+  const earned = missionXP(active, mission.id, mission.xp);
+  const reached = reachedMilestones(totalXP(active) + landmarkXP(player.visitedLandmarks) + earned);
+  return {
+    earned, unlocked: reached.filter(mark => !player.rewards.unlocked.includes(mark)),
+    player: {
+      ...player,
+      memories: [{ ...memory, xp: earned }, ...player.memories],
+      rewards: { ...player.rewards, unlocked: reached },
+    },
+  };
 }

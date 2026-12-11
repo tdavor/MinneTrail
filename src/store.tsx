@@ -5,11 +5,11 @@ import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import { getLocales } from 'expo-localization';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { missions, type Language } from './missions';
-import { emptyProgress, replacePlayer, restoreFamily, visitLandmark, editMemory, type Family, type Memory, type Profile } from './journal';
+import type { Language } from './missions';
+import { completeMission, emptyProgress, replacePlayer, restoreFamily, visitLandmark, editMemory, type Family, type Memory, type Profile } from './journal';
 import { landmarkCheckInXP, landmarkXP } from './landmarks';
 export type { Coordinates, Memory, Place } from './journal';
-import { currentRun, missionXP, reachedMilestones, totalXP, type Milestone, type Rewards } from './rewards';
+import { currentRun, totalXP, type Milestone, type Rewards } from './rewards';
 
 const key = 'goteborg-explorer.journal.v1';
 const initial: Family = {
@@ -110,24 +110,10 @@ function useJournalState() {
     let earned = 0;
     let unlocked: Milestone[] = [];
     await update(state => replacePlayer(state, family.activeId, previous => {
-      const duplicate = previous.memories.find(item => item.id === memory.id);
-      if (duplicate) {
-        earned = duplicate.xp;
-        return previous;
-      }
-      const mission = missions.find(item => item.id === memory.missionId);
-      if (!mission || (mission.category === 'legendary' && !previous.rewards.unlocked.includes(1000))) {
-        throw new Error('Mission is unavailable');
-      }
-      const active = currentRun(previous.memories, previous.previousRunCount);
-      earned = missionXP(active, mission.id, mission.xp);
-      const reached = reachedMilestones(totalXP(active) + landmarkXP(previous.visitedLandmarks) + earned);
-      unlocked = reached.filter(mark => !previous.rewards.unlocked.includes(mark));
-      return {
-        ...previous,
-        memories: [{ ...memory, xp: earned }, ...previous.memories],
-        rewards: { ...previous.rewards, unlocked: reached },
-      };
+      const result = completeMission(previous, memory);
+      earned = result.earned;
+      unlocked = result.unlocked;
+      return result.player;
     }));
     return { earned, unlocked };
   }

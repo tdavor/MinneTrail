@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { MemoryPhoto } from '../src/memory';
-import { milestones, rewardsCopy, type Accessory, type RewardText } from '../src/rewards';
+import { familyRewards, rewardCoupon, milestones, rewardsCopy, type Accessory, type RewardText } from '../src/rewards';
 import { useJournal } from '../src/store';
 import { copy } from '../src/text';
 import { Button, Chip, colors, ExplorerAvatar, Page, styles } from '../src/ui';
@@ -39,8 +39,9 @@ export default function RewardsScreen() {
   }
 
   function coupon(kind: RewardText) {
-    const label = kind === 'fika' ? r.fika : r.ticket;
-    const text = rewards.texts[kind] || (kind === 'fika' ? r.fikaDefault : r.ticketDefault);
+    const detail = rewardCoupon(kind, language);
+    const label = detail.label;
+    const text = rewards.texts[kind] || detail.text;
     return <View style={[styles.card, { backgroundColor: '#FFF4AE' }]}>
       <Text style={styles.heading}>{label}</Text>
       {edit === kind ? <>
@@ -85,6 +86,7 @@ export default function RewardsScreen() {
       <Button title={t.back} icon="arrow-back" tone="quiet" onPress={() => router.back()} />
       <Text style={styles.title}>{r.chest}</Text>
       <Text style={styles.brand}>{xp} XP</Text>
+      <Text style={styles.body}>{r.familyIntro}</Text>
       {milestones.map((mark, index) => {
         const open = rewards.unlocked.includes(mark);
         return <View key={mark} style={[styles.card, { borderLeftWidth: 7, borderLeftColor: open ? colors.gold : colors.line }]}>
@@ -122,6 +124,9 @@ export default function RewardsScreen() {
             <Button title={t.book} icon="book-outline" tone="quiet" onPress={() => router.push('/book')} />
             {coupon('ticket')}
           </>}
+          {open && familyRewards.filter(reward => reward.milestone === mark).map(reward => (
+            <View key={reward.id}>{coupon(reward.id)}</View>
+          ))}
         </View>;
       })}
       {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}

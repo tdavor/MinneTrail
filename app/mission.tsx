@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Image, Linking, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { locate } from '../src/location';
+import { missionPointLevels, missionScoringCopy } from '../src/mission-points';
 import { categories, missions, missionPlaceTags, quickTags } from '../src/missions';
 import { savePhoto, useJournal, type Coordinates, type Place } from '../src/store';
 import { milestones, missionXP, rewardsCopy, type Milestone } from '../src/rewards';
@@ -16,6 +17,7 @@ import { Button, Chip, colors, Page, styles, type Icon } from '../src/ui';
 type Filter = keyof typeof categories;
 type Draft = { id: string; date: string; uri: string; filename: string };
 const camp: Record<Exclude<Filter, 'all'>, { icon: Icon; color: string }> = {
+  family: { icon: 'people', color: '#EDE4FA' },
   forest: { icon: 'leaf', color: colors.paleGreen },
   sea: { icon: 'water', color: colors.paleBlue },
   city: { icon: 'home', color: '#FFE8A3' },
@@ -31,6 +33,7 @@ export default function MissionScreen() {
   const { journal: { language, rewards }, activeMemories, addMemory } = useJournal();
   const t = copy[language];
   const r = rewardsCopy[language];
+  const points = missionScoringCopy[language];
   const legendary = rewards.unlocked.includes(1000);
   const available = missions.filter(item => legendary || item.category !== 'legendary');
   const [earned, setEarned] = useState(0);
@@ -150,11 +153,19 @@ export default function MissionScreen() {
     }
   }
 
+  const scoringGuide = <View style={[styles.card, { backgroundColor: colors.paleBlue }]}>
+    <Text style={styles.heading}>{points.title}</Text>
+    {missionPointLevels.map(value => <Text key={value} style={styles.small}>{value} XP · {points.tiers[value]}</Text>)}
+    <Text style={styles.small}>{points.intro}</Text>
+    <Text style={styles.small}>{points.repeat}</Text>
+  </View>;
+
   if (browsing) {
     return (
       <Page key="catalog">
         <Button title={t.back} icon="arrow-back" tone="quiet" onPress={() => setBrowsing(false)} />
         <Text style={styles.title}>{t.browseMissions}</Text>
+        {scoringGuide}
         {(Object.keys(camp) as Array<keyof typeof camp>).filter(item => legendary || item !== 'legendary').map(category => (
           <View key={category} style={{ gap: 10 }}>
             <View style={styles.row}>
@@ -175,6 +186,7 @@ export default function MissionScreen() {
                   <Text style={styles.small}>+{missionXP(activeMemories, item.id, item.xp)} XP</Text>
                 </View>
                 <Text style={styles.body}>{item.description[language]}</Text>
+                <Text style={styles.small}>{points.tiers[item.xp]}{item.duration ? ` · ${item.duration[language]}` : ''}</Text>
               </Pressable>
             ))}
           </View>
@@ -258,10 +270,18 @@ export default function MissionScreen() {
           </View>
           <Text style={styles.heading}>{mission.title[language]}</Text>
           <Text style={styles.body}>{mission.description[language]}</Text>
+          <Text style={styles.small}>{points.tiers[mission.xp]}</Text>
+          {mission.duration && <Text style={styles.small}>{points.duration}: {mission.duration[language]}</Text>}
+          {mission.supplies && <Text style={styles.small}>{points.supplies}: {mission.supplies[language]}</Text>}
+          {mission.steps && <>
+            <Text style={styles.brand}>{points.steps}</Text>
+            {mission.steps[language].map((step, index) => <Text key={index} style={styles.body}>{index + 1}. {step}</Text>)}
+          </>}
         </View>
         <Button title={t.camera} icon="camera-outline" tone="yellow" disabled={busy} onPress={() => { void takePhoto(); }} />
         <Button title={t.browseMissions} icon="list-outline" tone="quiet" disabled={busy} onPress={() => setBrowsing(true)} />
         <Button title={t.shuffle} icon="shuffle" tone="quiet" disabled={busy} onPress={() => setMission(choose(available, filter, mission.id))} />
+        {scoringGuide}
       </>}
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     </Page>

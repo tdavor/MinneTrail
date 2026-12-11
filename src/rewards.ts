@@ -1,7 +1,71 @@
+export const familyRewards = [
+  {
+    "id": "choice",
+    "milestone": 300,
+    "title": {
+      "sv": "Idag väljer jag",
+      "en": "Today I Choose"
+    },
+    "text": {
+      "sv": "Jag får välja nästa lilla familjeutflykt. Vi planerar en plats och en aktivitet som passar oss tillsammans.",
+      "en": "I get to choose our next little family outing. Together we plan a place and activity that suit us."
+    }
+  },
+  {
+    "id": "together",
+    "milestone": 600,
+    "title": {
+      "sv": "Tid bara för oss",
+      "en": "Time Just for Us"
+    },
+    "text": {
+      "sv": "En timme med min vuxen och en aktivitet jag väljer, med mobilerna undanlagda. Vi bestämmer tillsammans vad vi ska göra.",
+      "en": "An hour with my grown-up doing an activity I choose, with phones put away. We decide together what to do."
+    }
+  },
+  {
+    "id": "premiere",
+    "milestone": 1000,
+    "title": {
+      "sv": "Vår familjepremiär",
+      "en": "Our Family Premiere"
+    },
+    "text": {
+      "sv": "Vi ordnar en liten premiär för vår bilderbok, föreställning eller nyhetsrapport. Familjen blir vår publik och jag får presentera det vi skapat.",
+      "en": "We arrange a little premiere for our storybook, show or news report. The family becomes our audience and I introduce what we made."
+    }
+  },
+  {
+    "id": "frame",
+    "milestone": 1000,
+    "title": {
+      "sv": "Ett minne i ram",
+      "en": "A Memory in a Frame"
+    },
+    "text": {
+      "sv": "Vi väljer ett favoritfoto och gör en dekorerad ram av material vi redan har. Sedan väljer vi en plats där minnet får synas.",
+      "en": "We choose a favourite photo and make a decorated frame from materials we already have. Then we choose a place to display the memory."
+    }
+  },
+  {
+    "id": "surprise",
+    "milestone": 1500,
+    "title": {
+      "sv": "Vår hemliga utflykt",
+      "en": "Our Secret Family Outing"
+    },
+    "text": {
+      "sv": "Min vuxen ordnar en liten överraskningsutflykt med ledtrådar. Vi väljer en dag och gör ett nytt minne tillsammans.",
+      "en": "My grown-up arranges a little surprise outing with clues. We choose a day and make a new memory together."
+    }
+  }
+] as const;
+export type FamilyRewardId = typeof familyRewards[number]['id'];
+
 export const milestones = [300, 600, 1000, 1500] as const;
 export type Milestone = typeof milestones[number];
 export type Accessory = 'binoculars' | 'backpack' | 'hat';
-export type RewardText = 'fika' | 'ticket';
+export type RewardText = 'fika' | 'ticket' | FamilyRewardId;
 
 export type Rewards = {
   unlocked: Milestone[];
@@ -23,10 +87,11 @@ export function missionXP(memories: readonly { missionId: number }[], missionId:
 
 export const rewardsCopy = {
   en: {
-    chest: 'Treasure Chest', next: 'Next reward', all: 'All four treasures unlocked!',
+    chest: 'Treasure Chest', next: 'Next reward', all: 'All treasure levels unlocked!',
+    familyIntro: 'Shared experiences are treasures too. Your grown-up can adapt each coupon by holding its edit button for three seconds.',
     locked: 'Locked', unlocked: 'Unlocked!', equip: 'Wear', equipped: 'Wearing',
     titles: ['First Explorer Step', 'Fika Reward', 'Secret Map & Gear', 'Grand Captain Finale'],
-    summaries: ['Binoculars and the Adventure Slideshow', 'Explorer Backpack and a Fika Treat Coupon', 'Legendary Quests and Real Explorer Gear', 'Golden Captain Seal, Captain’s Hat, diploma and Golden Ticket'],
+    summaries: ['Binoculars, the Adventure Slideshow and Today I Choose', 'Explorer Backpack, a Fika Treat Coupon and Time Just for Us', 'Legendary Quests, Explorer Gear, Our Family Premiere and A Memory in a Frame', 'Golden Captain Seal, Captain’s Hat, diploma, Golden Ticket and Our Secret Family Outing'],
     accessories: { binoculars: 'Binoculars', backpack: 'Explorer Backpack', hat: 'Captain’s Hat' },
     captain: 'Golden Captain Seal', slideshow: 'Play Adventure Slideshow', pause: 'Pause', play: 'Play', previous: 'Previous photo', nextPhoto: 'Next photo',
     edit: 'Hold for 3 seconds to edit', save: 'Save', fika: 'Fika Treat Coupon', ticket: 'Grand Golden Adventure Ticket',
@@ -38,10 +103,11 @@ export const rewardsCopy = {
     dismiss: 'Keep exploring', sharingError: 'Could not share the diploma.',
   },
   sv: {
-    chest: 'Skattkista', next: 'Nästa belöning', all: 'Alla fyra skatter är upplåsta!',
+    chest: 'Skattkista', next: 'Nästa belöning', all: 'Alla skattnivåer är upplåsta!',
+    familyIntro: 'Gemensamma upplevelser är också skatter. Din vuxen kan anpassa varje kupong genom att hålla inne ändringsknappen i tre sekunder.',
     locked: 'Låst', unlocked: 'Upplåst!', equip: 'Ta på', equipped: 'På',
     titles: ['Första upptäckarsteget', 'Fikabelöning', 'Hemlig karta och utrustning', 'Stora kaptensfinalen'],
-    summaries: ['Kikare och Äventyrsfilm', 'Upptäckarryggsäck och fikakupong', 'Legendariska uppdrag och riktig upptäckarutrustning', 'Gyllene kaptenssäl, kaptensmössa, diplom och guldbiljett'],
+    summaries: ['Kikare, Äventyrsfilm och Idag väljer jag', 'Upptäckarryggsäck, fikakupong och Tid bara för oss', 'Legendariska uppdrag, upptäckarutrustning, Vår familjepremiär och Ett minne i ram', 'Gyllene kaptenssäl, kaptensmössa, diplom, guldbiljett och Vår hemliga utflykt'],
     accessories: { binoculars: 'Kikare', backpack: 'Upptäckarryggsäck', hat: 'Kaptensmössa' },
     captain: 'Gyllene kaptenssäl', slideshow: 'Spela Äventyrsfilm', pause: 'Pausa', play: 'Spela', previous: 'Föregående foto', nextPhoto: 'Nästa foto',
     edit: 'Håll i 3 sekunder för att ändra', save: 'Spara', fika: 'Fikakupong', ticket: 'Stora gyllene äventyrsbiljetten',
@@ -53,3 +119,12 @@ export const rewardsCopy = {
     dismiss: 'Fortsätt upptäcka', sharingError: 'Det gick inte att dela diplomet.',
   },
 };
+
+export function rewardCoupon(kind: RewardText, language: 'sv' | 'en') {
+  const r = rewardsCopy[language];
+  if (kind === 'fika') return { label: r.fika, text: r.fikaDefault };
+  if (kind === 'ticket') return { label: r.ticket, text: r.ticketDefault };
+  const reward = familyRewards.find(item => item.id === kind);
+  if (!reward) throw new Error('Unknown reward coupon');
+  return { label: reward.title[language], text: reward.text[language] };
+}
