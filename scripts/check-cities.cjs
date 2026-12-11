@@ -127,7 +127,11 @@ const legacyPage=renderLoad('app/discover-gothenburg.tsx').default;
 for (const selected of ['en','sv','en']) {
   language=selected;
   const t=guideCopy[language];
-  assert(visibleText(landing()).includes(t.title));
+  const landingText=visibleText(landing());
+  assert(landingText.includes(t.title));
+  assert(landingText.includes(t.suggestPlace));
+  assert(landingText.indexOf(t.title)<landingText.indexOf(t.suggestPlace));
+  assert(landingText.indexOf(t.suggestPlace)<landingText.indexOf(t.intro));
   assert(visibleText(landing()).includes(localizeCountry(countries[0],language).name));
   params={countryId:'sweden'};
   const countryText=visibleText(country());

@@ -17,7 +17,7 @@ import zipfile
 
 CERT_SHA = '008801eb1da9ff898eff1cc7aeab29e834d2f31e1a1e9c708d5c060fdd8bc1e4'
 BUNDLETOOL_SHA = 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29'
-CHECKS = ['coloring', 'family-book', 'seasons', 'hold-reset', 'updates', 'play-safety', 'cities', 'city-photos']
+CHECKS = ['coloring', 'family-book', 'seasons', 'hold-reset', 'updates', 'play-safety', 'cities', 'city-photos', 'family-missions']
 
 
 def run(*args, cwd=None, capture=False, input=None):

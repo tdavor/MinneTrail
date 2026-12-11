@@ -39,6 +39,14 @@ By combining real-world exploration, educational activities, photography and cre
 - Build a personalised collection of childhood memories.
 - Reset game progress when starting a new adventure.
 
+### 👨‍👧 Parent & Child Adventures
+
+Ten shared projects include a museum of your day, a child-led expedition, an outdoor storybook, family news report, a postcard delivery, a miniature city, cooking from a chosen ingredient, outdoor theatre, a childhood activity remix and a family time capsule. Each includes Swedish and English instructions, materials and an approximate duration. Camera completion uses the existing memory album, stories, colouring and printing features.
+
+Missions award 30, 60, 90 or 120 XP according to the activity’s steps and shared effort. Repeats earn half during the same adventure, while previously stored XP remains unchanged. City landmarks still award 50 XP once per place and child.
+
+The Treasure Chest retains its original rewards and adds five parent-customisable family coupons: Today I Choose, Time Just for Us, Our Family Premiere, A Memory in a Frame and Our Secret Family Outing. These fit the existing 300/600/1000/1500 XP milestones.
+
 ### 🌍 Discover Your City
 
 Explore cities, famous landmarks and historical locations through child-friendly descriptions, interesting facts and interactive challenges.

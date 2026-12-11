@@ -6,6 +6,7 @@ import type { Language } from './missions';
 export const guideCopy = {
   sv: {
     title: 'Lär känna din stad', back: 'Tillbaka',
+    suggestPlace: 'Vill du föreslå en stad, ett land eller en sevärdhet? Mejla oss på tdavor@gmail.com.',
     photo: 'Ta ett foto', choosePhoto: 'Välj ett foto', photoIntro: 'Fotografera er upptäckt tillsammans. Bilden sparas i samma minnesbok som era andra uppdrag.',
     photoSaved: 'Fotot är sparat i minnesboken!', album: 'Öppna minnesboken', photoCount: (count: number) => 'Fotominnen: ' + count,
     savedXP: (xp: number) => xp ? '+' + xp + ' XP för ert första besök!' : 'Ni har redan fått XP för den här platsen. Nu har ni ett nytt minne!',
@@ -25,6 +26,7 @@ export const guideCopy = {
   },
   en: {
     title: 'Discover your city', back: 'Back',
+    suggestPlace: 'Would you like to suggest a city, country or landmark? Email us at tdavor@gmail.com.',
     photo: 'Take a photo', choosePhoto: 'Choose a photo', photoIntro: 'Photograph your discovery together. The picture goes into the same memory album as your other missions.',
     photoSaved: 'Photo saved in your memory album!', album: 'Open memory album', photoCount: (count: number) => 'Photo memories: ' + count,
     savedXP: (xp: number) => xp ? '+' + xp + ' XP for your first visit!' : 'You have already earned XP for this place. Now you have a new memory!',
