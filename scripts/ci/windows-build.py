@@ -20,14 +20,19 @@ BUNDLETOOL_SHA = 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e
 CHECKS = ['coloring', 'family-book', 'seasons', 'hold-reset', 'updates', 'play-safety', 'cities', 'city-photos']
 
 
-def run(*args, cwd=None, capture=False):
+def run(*args, cwd=None, capture=False, input=None):
     args = [str(arg) for arg in args]
     command = shutil.which(args[0]) or args[0]
     args[0] = command
     if os.name == 'nt' and command.lower().endswith(('.cmd', '.bat')):
         args = [os.environ.get('COMSPEC', 'cmd.exe'), '/d', '/c', *args]
-    result = subprocess.run(args, cwd=cwd, check=True, text=True, encoding='utf-8',
-                            errors='replace', stdout=subprocess.PIPE if capture else None)
+    try:
+        result = subprocess.run(args, cwd=cwd, check=True, text=True, encoding='utf-8', input=input,
+                                errors='replace', stdout=subprocess.PIPE if capture else None)
+    except subprocess.CalledProcessError as error:
+        if capture and error.stdout:
+            print(error.stdout[-12000:], flush=True)
+        raise
     return result.stdout or ''
 
 
@@ -74,6 +79,29 @@ def prepare():
     }.items():
         set_env(key, value)
     print(f'Dedicated build directory: {source}', flush=True)
+
+
+def sdk(root):
+    tools = root / 'sdk/cmdline-tools/16.0'
+    manager = tools / 'bin/sdkmanager.bat'
+    if not manager.exists():
+        with tempfile.TemporaryDirectory(prefix='android-tools-', dir=root) as temp:
+            temp = Path(temp)
+            archive = temp / 'commandline-tools.zip'
+            urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-win-12266719_latest.zip', archive)
+            if sha(archive) != 'f9088c04a44f1f37a8a3a228a7663e11ae9445fa07529c96cef38acb985a88f3':
+                raise RuntimeError('Android command-line tools checksum mismatch')
+            with zipfile.ZipFile(archive) as zipped:
+                zipped.extractall(temp / 'unpacked')
+            tools.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(temp / 'unpacked/cmdline-tools', tools)
+    run(manager, '--licenses', input='y\n' * 200, capture=True)
+    run(manager, 'platform-tools', 'platforms;android-36', 'build-tools;36.0.0',
+        'ndk;27.1.12297006', 'cmake;3.22.1')
+    with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as stream:
+        stream.write(str(root / 'sdk/platform-tools') + '\n')
+        stream.write(str(tools / 'bin') + '\n')
+    print('Android SDK, NDK and CMake are ready.', flush=True)
 
 
 def model(source, root):
@@ -239,14 +267,15 @@ def cleanup(root):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('stage', choices=['prepare', 'model', 'build', 'sign', 'cleanup'])
+    parser.add_argument('stage', choices=['prepare', 'sdk', 'model', 'build', 'sign', 'cleanup'])
     stage = parser.parse_args().stage
     if stage == 'prepare':
         prepare()
     else:
         root = Path(os.environ['MINNETRAIL_BUILD_ROOT'])
         source = Path(os.environ['MINNETRAIL_SOURCE_ROOT'])
-        if stage == 'model': model(source, root)
+        if stage == 'sdk': sdk(root)
+        elif stage == 'model': model(source, root)
         elif stage == 'build': build(source, root)
         elif stage == 'sign': sign(source, root)
         elif stage == 'cleanup': cleanup(root)

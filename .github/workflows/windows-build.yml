@@ -53,6 +53,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          settings-path: ${{ runner.temp }}/minnetrail-maven
+          overwrite-settings: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.12'
@@ -94,10 +96,8 @@ jobs:
           if (!$env:SIGNING_KEY_BASE64 -or !$env:SIGNING_CERT_BASE64) {
             throw 'The existing Android signing credentials are required.'
           }
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
-          log-accepted-android-sdk-licenses: false
+      - name: Install verified Android command-line tools and SDK packages
+        run: python scripts/ci/windows-build.py sdk
       - name: Prepare and verify offline drawing model
         run: python scripts/ci/windows-build.py model
       - name: Check app and build APK and AAB
