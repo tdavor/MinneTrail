@@ -95,9 +95,9 @@ const uiCache = new Map();
 function renderLoad(file) {
   file = path.resolve(file);
   if (uiCache.has(file)) return uiCache.get(file);
-  if (file.endsWith('/src/ui.tsx')) return { Button:'Button',Page:'Page',styles:{},colors:{} };
-  if (file.endsWith('/src/store.tsx')) return { useJournal:()=>({journal:{language,profile:{name:'Alex'},memories:[],visitedLandmarks:['poseidon']},activePlayerId:'child',checkInLandmark:async()=>50}) };
-  if (file.endsWith('/src/parent-gate.tsx')) return { useParentalGate:()=>({authorize:async()=>true}) };
+  if (file.endsWith(path.join('src', 'ui.tsx'))) return { Button:'Button',Page:'Page',styles:{},colors:{} };
+  if (file.endsWith(path.join('src', 'store.tsx'))) return { useJournal:()=>({journal:{language,profile:{name:'Alex'},memories:[],visitedLandmarks:['poseidon']},activePlayerId:'child',checkInLandmark:async()=>50}) };
+  if (file.endsWith(path.join('src', 'parent-gate.tsx'))) return { useParentalGate:()=>({authorize:async()=>true}) };
   const exports = {}; uiCache.set(file,exports);
   new Function('exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(exports,name=>{
     if(name==='react/jsx-runtime')return {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fragment:'Fragment'};
