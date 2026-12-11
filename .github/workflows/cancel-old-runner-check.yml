@@ -1,0 +1,21 @@
+name: Cancel superseded runner setup check
+on:
+  push:
+    branches: [ops/runner-setup-cleanup]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Cancel only the obsolete labelled check
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48827504516" > run.json
+          jq -e '.head_sha == "45033ec90774109414dfbe1b75bd08e5a87b46ac" and .head_branch == "ci/windows-self-hosted-runner"' run.json
+          if jq -e '.status != "completed"' run.json; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/48827504516/cancel"
+          fi
