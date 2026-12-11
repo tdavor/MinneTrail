@@ -54,6 +54,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: actions/setup-python@v5
+        # Only the trusted Python installer process needs to run its setup.ps1.
+        # Do not change the machine/user PowerShell execution policy.
+        env:
+          PSExecutionPolicyPreference: Bypass
         with:
           python-version: '3.12'
           architecture: x64
