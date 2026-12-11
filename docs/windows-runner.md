@@ -1,6 +1,6 @@
 # MinneTrail Windows runner
 
-The repository runner is registered separately as `MinneTrail-Windows`, with labels `self-hosted`, `Windows`, `X64`, `minnetrail`. Run it as a Windows service to reconnect after restarting the PC. Its registration directory is `C:\actions-runner-minnetrail`. Other project runners are independent.
+The repository runner is registered as `HPVELIKI`, with default labels `self-hosted`, `Windows`, `X64`. A custom `minnetrail` label is optional. Run it as a Windows service to reconnect after restarting the PC. The suggested registration directory is `C:\actions-runner-minnetrail`. Other project runners are independent.
 
 `Check Android app` runs for owner-triggered pull requests from this repository and can be dispatched manually. Fork PRs and other actors cannot automatically run code on this PC. Both it and the tag/manual release workflow call the same Windows builder. The GitHub and Play builds run sequentially, with two Gradle workers. The small final release-upload job remains on GitHub Ubuntu; compilation runs on the PC.
 

@@ -23,11 +23,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: [self-hosted, Windows, X64, minnetrail]
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 120
-    concurrency:
-      group: minnetrail-windows-builder
-      cancel-in-progress: false
     strategy:
       max-parallel: 1
       fail-fast: false

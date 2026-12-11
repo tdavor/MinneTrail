@@ -47,8 +47,8 @@ def prepare():
     # CMake/Ninja need shorter paths than the normal Actions checkout on Windows.
     root = Path(Path(os.environ['RUNNER_WORKSPACE']).anchor) / 'mtb-minnetrail'
     marker = root / '.minnetrail-build-root'
-    if root.exists() and not marker.exists():
-        raise RuntimeError(f'Refusing to use an existing unmarked directory: {root}')
+    if root.exists() and (not marker.exists() or marker.read_text(encoding='utf-8').strip() != 'tdavor/MinneTrail'):
+        raise RuntimeError(f'Refusing to use an existing unmarked or foreign directory: {root}')
     root.mkdir(exist_ok=True)
     marker.write_text('tdavor/MinneTrail\n', encoding='utf-8')
     source = root / 'src'
