@@ -1,0 +1,60 @@
+name: Publish verified MinneTrail 1.7.14 APK
+on:
+  push:
+    branches: ["release/v1.7.14"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the APK-only build and tag the exact merged tree
+        run: |
+          set -euo pipefail
+          source_sha="40c8d9c18297134e205163097edacb8ad734befb"
+          release_sha="5fa38228aa9f4cbd94a6a0c281d84450d8ec360f"
+          source_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$source_sha" --jq '.tree.sha')"
+          release_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$release_sha" --jq '.tree.sha')"
+          [[ "$source_tree" == "$release_tree" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49017555858" > run.json
+          jq -e --arg sha "$source_sha" '.status == "completed" and .conclusion == "success" and .head_sha == $sha' run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49017555858/jobs" > jobs.json
+          jq -e '.jobs | length == 1 and all(.[]; .conclusion == "success" and .name == "windows / build (github)")' jobs.json
+          tag="v1.7.14"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$release_sha"
+          fi
+          actual=""
+          for attempt in {1..10}; do
+            actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)"
+            [[ "$actual" == "$release_sha" ]] && break
+            sleep 2
+          done
+          [[ "$actual" == "$release_sha" ]]
+      - name: Download and verify the signed APK
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49017555858/artifacts" > artifacts.json
+          jq -e '.artifacts | length == 1 and all(.[]; .name == "signed-apk-github")' artifacts.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16635732664" > apk.json
+          jq -e --arg sha "40c8d9c18297134e205163097edacb8ad734befb" '.name == "signed-apk-github" and .expired == false and .workflow_run.head_sha == $sha' apk.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16635732664/zip" > apk.zip
+          echo "e0fb09de3504a965f5ed88a2d3bbbb96f1a97f47db279bba66031f787229db30  apk.zip" | sha256sum --check
+          unzip -j apk.zip "Vastkustbus-v1.7.14.apk"
+          sha256sum Vastkustbus-v1.7.14.apk > SHA256SUMS.txt
+      - name: Publish the verified APK release
+        env:
+          RELEASE_NOTES: "SV: Danmark och Norge med åtta städer och 48 nya små stadsuppdrag. Tillsammans med de tyska städerna innehåller guiden nu fyra länder, 24 städer och 132 platser. Alla nya uppdrag finns på svenska och engelska med karta, foton i minnesboken och 50 XP vid första besöket. Tidigare minnen och poäng bevaras. EN: Denmark and Norway add eight cities and 48 family discoveries. Including the German cities, the guide now covers four countries, 24 cities and 132 places. All new discoveries support Swedish and English, maps, shared album photos and 50 XP for a first visit. Existing memories and points are preserved. Version 1.7.14 (30), se.minnetrail.app. APK only."
+        run: |
+          set -euo pipefail
+          tag="v1.7.14"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "5fa38228aa9f4cbd94a6a0c281d84450d8ec360f" ]]
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "MinneTrail 1.7.14" --notes "$RELEASE_NOTES" --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$tag" Vastkustbus-v1.7.14.apk SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$tag" --draft=false --latest --repo "$GITHUB_REPOSITORY"
