@@ -12,6 +12,29 @@ spec.loader.exec_module(builder)
 
 
 class BuildSafetyTests(unittest.TestCase):
+    def test_sdk_reuses_accessible_cache(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.assertEqual(builder.sdk_directory(root), root / 'sdk')
+            manager = root / 'sdk/cmdline-tools/16.0/bin/sdkmanager.bat'
+            manager.parent.mkdir(parents=True)
+            manager.write_text('cached')
+            self.assertEqual(builder.sdk_directory(root), root / 'sdk')
+            self.assertEqual(manager.read_text(), 'cached')
+
+    def test_sdk_permission_denied_uses_separate_cache_without_acl_changes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            blocked = root / 'sdk/cmdline-tools/16.0/bin/sdkmanager.bat'
+            original_exists = Path.exists
+            def exists(path):
+                if path == blocked:
+                    raise PermissionError('Access denied')
+                return original_exists(path)
+            with patch.object(Path, 'exists', exists):
+                self.assertEqual(builder.sdk_directory(root), root / 'sdk-runner')
+            self.assertFalse((root / 'sdk-runner').exists(), 'selection must not mutate any cache')
+
     def test_short_checkout_preserves_native_module_android_sources(self):
         with tempfile.TemporaryDirectory() as temp:
             checkout = Path(temp) / 'checkout'
