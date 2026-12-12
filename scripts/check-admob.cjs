@@ -10,6 +10,7 @@ assert.throws(()=>normalize('changed native bridge'));
 const config=require('../app.config.js');
 for(const distribution of ['github','play']){
  process.env.EXPO_PUBLIC_DISTRIBUTION=distribution;const c=config();
+ assert.equal(c.plugins.find(p=>Array.isArray(p)&&p[0]==='expo-build-properties')[1].android.kotlinVersion,'2.2.20');
  const plugin=c.plugins.find(p=>Array.isArray(p)&&p[0]==='react-native-google-mobile-ads');
  assert.equal(plugin[1].androidAppId,'ca-app-pub-5491165047819615~4232739416');assert.equal(plugin[1].delayAppMeasurementInit,true);
  assert.equal(c.extra.admobBannerId,'ca-app-pub-5491165047819615/2728086056');

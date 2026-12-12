@@ -13,6 +13,7 @@ module.exports = () => {
       blockedPermissions: [...new Set([...(base.android.blockedPermissions || []), ...adPermissions, ...(play ? blocked : [])])],
     },
     plugins: [...(play ? base.plugins.filter(p => (Array.isArray(p) ? p[0] : p) !== 'expo-location') : base.plugins),
-      ['react-native-google-mobile-ads', { androidAppId: admobAppId, delayAppMeasurementInit: true }]],
+      ['react-native-google-mobile-ads', { androidAppId: admobAppId, delayAppMeasurementInit: true }],
+      ['expo-build-properties', { android: { kotlinVersion: '2.2.20' } }]],
   };
 };
