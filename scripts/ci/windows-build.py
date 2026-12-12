@@ -17,7 +17,7 @@ import zipfile
 
 CERT_SHA = '008801eb1da9ff898eff1cc7aeab29e834d2f31e1a1e9c708d5c060fdd8bc1e4'
 BUNDLETOOL_SHA = 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29'
-CHECKS = ['coloring', 'family-book', 'seasons', 'hold-reset', 'updates', 'play-safety', 'cities', 'city-photos', 'family-missions']
+CHECKS = ['coloring', 'family-book', 'seasons', 'hold-reset', 'updates', 'play-safety', 'cities', 'city-photos', 'family-missions', 'admob']
 
 
 def run(*args, cwd=None, capture=False, input=None):
@@ -214,7 +214,7 @@ def validate_play(bundle, tool, source):
         raise RuntimeError('Play bundle identity/version mismatch')
     permissions = {item.attrib.get(namespace + 'name', '') for item in manifest.findall('uses-permission')}
     forbidden = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION',
-                 'REQUEST_INSTALL_PACKAGES', 'AD_ID']
+                 'REQUEST_INSTALL_PACKAGES', 'AD_ID', 'ACCESS_ADSERVICES_AD_ID', 'ACCESS_ADSERVICES_ATTRIBUTION', 'ACCESS_ADSERVICES_TOPICS']
     if any(permission.endswith('.' + name) for permission in permissions for name in forbidden):
         raise RuntimeError('Unexpected sensitive permission in Play bundle')
     verify_model(bundle, 'base/assets/models/informative-style1.onnx', source)

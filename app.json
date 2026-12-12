@@ -2,14 +2,14 @@
   "expo": {
     "name": "MinneTrail",
     "slug": "minnetrail",
-    "version": "1.7.14",
+    "version": "1.7.15",
     "scheme": "minnetrail",
     "platforms": ["android"],
     "userInterfaceStyle": "light",
     "icon": "./assets/launcher.png",
     "android": {
       "package": "se.minnetrail.app",
-      "versionCode": 30,
+      "versionCode": 31,
       "adaptiveIcon": {
         "foregroundImage": "./assets/launcher.png",
         "backgroundColor": "#FEFAE0"

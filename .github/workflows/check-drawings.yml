@@ -6,6 +6,7 @@ on:
       - 'app/**'
       - 'src/**'
       - 'modules/**'
+      - 'plugins/**'
       - 'scripts/**'
       - 'package*.json'
       - 'app.json'
