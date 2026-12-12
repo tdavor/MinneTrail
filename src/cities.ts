@@ -1,3 +1,4 @@
+import { germanyCities } from './germany-cities';
 import { swedenCities } from './sweden-cities';
 import { landmarks, restoreLandmarkVisits, type Landmark } from './landmarks';
 import type { Icon } from './ui';
@@ -12,6 +13,7 @@ export type City = {
 // Add a country here and cities below; the navigation and counters are data-driven.
 export const countries = [
   { id: 'sweden', name: 'Sverige', en: { name: 'Sweden', description: 'From harbours and parks to palaces and old squares. Which city would you like to explore together?' }, description: 'Från hamnar och parker till slott och gamla torg. Vilken stad vill ni lära känna tillsammans?', icon: 'flag-outline', color: '#FFF0CC' },
+  { id: 'germany', name: 'Tyskland', description: 'Upptäck stora hamnar, gamla stadsportar och sagolika slott. Sex städer väntar på dig och din vuxen!', en: { name: 'Germany', description: 'Discover grand harbours, old city gates and storybook palaces. Six cities await you and your grown-up!' }, icon: 'flag-outline', color: '#FFE2DC' },
 ] as const;
 
 export const cities: readonly City[] = [
@@ -30,6 +32,7 @@ export const cities: readonly City[] = [
     landmarkIds: ['stockholm-stadshuset', 'stockholm-slottet', 'stockholm-stortorget', 'stockholm-vasa'],
   },
   ...swedenCities,
+  ...germanyCities,
 ];
 
 export function cityLandmarks(city: City): Landmark[] {

@@ -1,3 +1,4 @@
+import { germanyLandmarks } from './germany-cities';
 import { swedenLandmarks } from './sweden-cities';
 export const landmarkCheckInXP = 50;
 
@@ -60,6 +61,7 @@ export const landmarks = [
     latitude: 59.3280, longitude: 18.0914,
   },
   ...swedenLandmarks,
+  ...germanyLandmarks,
 ] as const;
 
 // These four former Göteborg entries are no longer shown in the four-stop guide.

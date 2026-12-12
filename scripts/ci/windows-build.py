@@ -81,8 +81,26 @@ def prepare():
     print(f'Dedicated build directory: {source}', flush=True)
 
 
+def sdk_directory(root):
+    # A cached SDK can belong to a different Windows account or have broken ACLs.
+    # Never change its permissions or delete it: use a separate project cache.
+    directory = root / 'sdk'
+    try:
+        (directory / 'cmdline-tools/16.0/bin/sdkmanager.bat').exists()
+    except PermissionError:
+        directory = root / 'sdk-runner'
+        print(f'Cached Android SDK is inaccessible; using {directory}', flush=True)
+        # Fail clearly if the recovery cache is also inaccessible.
+        (directory / 'cmdline-tools/16.0/bin/sdkmanager.bat').exists()
+    return directory
+
+
 def sdk(root):
-    tools = root / 'sdk/cmdline-tools/16.0'
+    directory = sdk_directory(root)
+    for key in ['ANDROID_HOME', 'ANDROID_SDK_ROOT']:
+        os.environ[key] = str(directory)
+        set_env(key, directory)
+    tools = directory / 'cmdline-tools/16.0'
     manager = tools / 'bin/sdkmanager.bat'
     if not manager.exists():
         with tempfile.TemporaryDirectory(prefix='android-tools-', dir=root) as temp:
@@ -99,7 +117,7 @@ def sdk(root):
     run(manager, 'platform-tools', 'platforms;android-36', 'build-tools;36.0.0',
         'ndk;27.1.12297006', 'cmake;3.22.1')
     with open(os.environ['GITHUB_PATH'], 'a', encoding='utf-8') as stream:
-        stream.write(str(root / 'sdk/platform-tools') + '\n')
+        stream.write(str(directory / 'platform-tools') + '\n')
         stream.write(str(tools / 'bin') + '\n')
     print('Android SDK, NDK and CMake are ready.', flush=True)
 
