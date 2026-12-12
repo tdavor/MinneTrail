@@ -20,3 +20,8 @@ References:
 - https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners
 - https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/configure-the-application
 - https://github.com/android-actions/setup-android
+
+
+## APK-only default (1.7.14)
+
+PR and tag builds default to the signed GitHub APK only. The reusable builder's `build_aab` input defaults to `false`: it selects only the `github` matrix entry and excludes Gradle `:app:bundleRelease`. AAB signing/upload are skipped. A future manual release can explicitly set `build_aab: true` to include the Play edition; doing so restores both editions and Play validation. `build_only` still means unsigned output and is a separate option.

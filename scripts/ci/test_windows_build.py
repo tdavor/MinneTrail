@@ -12,6 +12,15 @@ spec.loader.exec_module(builder)
 
 
 class BuildSafetyTests(unittest.TestCase):
+    def test_apk_only_default_never_schedules_aab_task(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(builder.gradle_tasks(), [':informative-drawings:testReleaseUnitTest', ':app:assembleRelease'])
+        for value in ['false', '', '0']:
+            with patch.dict(os.environ, {'MINNETRAIL_BUILD_AAB':value}):
+                self.assertNotIn(':app:bundleRelease', builder.gradle_tasks())
+        with patch.dict(os.environ, {'MINNETRAIL_BUILD_AAB':'true'}):
+            self.assertIn(':app:bundleRelease', builder.gradle_tasks())
+
     def test_sdk_reuses_accessible_cache(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

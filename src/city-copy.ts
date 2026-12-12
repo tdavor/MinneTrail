@@ -1,3 +1,4 @@
+import { nordicEnglishLandmarks } from './nordic-cities';
 import { germanyEnglishLandmarks } from './germany-cities';
 import { swedenEnglishLandmarks } from './sweden-cities';
 import type { City, countries } from './cities';
@@ -52,6 +53,7 @@ type PlaceText = Pick<Landmark, 'name' | 'neighborhood' | 'fact' | 'challenge'>;
 export const englishLandmarks: Record<Landmark['id'], PlaceText> = {
   ...swedenEnglishLandmarks,
   ...germanyEnglishLandmarks,
+  ...nordicEnglishLandmarks,
   lappstiftet: {
     name: 'Läppstiftet (The Lipstick)', neighborhood: 'Lilla Bommen · City centre',
     fact: 'Look at the red and white house reaching high above the water! People call it The Lipstick because the top looks like a giant lipstick.',

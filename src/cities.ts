@@ -1,3 +1,4 @@
+import { nordicCities } from './nordic-cities';
 import { germanyCities } from './germany-cities';
 import { swedenCities } from './sweden-cities';
 import { landmarks, restoreLandmarkVisits, type Landmark } from './landmarks';
@@ -14,6 +15,8 @@ export type City = {
 export const countries = [
   { id: 'sweden', name: 'Sverige', en: { name: 'Sweden', description: 'From harbours and parks to palaces and old squares. Which city would you like to explore together?' }, description: 'Från hamnar och parker till slott och gamla torg. Vilken stad vill ni lära känna tillsammans?', icon: 'flag-outline', color: '#FFF0CC' },
   { id: 'germany', name: 'Tyskland', description: 'Upptäck stora hamnar, gamla stadsportar och sagolika slott. Sex städer väntar på dig och din vuxen!', en: { name: 'Germany', description: 'Discover grand harbours, old city gates and storybook palaces. Six cities await you and your grown-up!' }, icon: 'flag-outline', color: '#FFE2DC' },
+  { id: 'denmark', name: 'Danmark', description: 'Små sagor väntar bland färgglada hamnar, gamla slott och spännande hus. Vilken stad vill ni upptäcka?', en: { name: 'Denmark', description: 'Little stories await among colourful harbours, old castles and wonderful buildings. Which city will you discover?' }, icon: 'flag-outline', color: '#FFE2DC' },
+  { id: 'norway', name: 'Norge', description: 'Upptäck hamnar, trähus, kungliga slott och stora sagosvärd. Följ med på familjeäventyr i fyra norska städer!', en: { name: 'Norway', description: 'Discover harbours, wooden houses, royal palaces and giant storybook swords. Join family adventures in four Norwegian cities!' }, icon: 'flag-outline', color: '#DDF3F6' },
 ] as const;
 
 export const cities: readonly City[] = [
@@ -33,6 +36,7 @@ export const cities: readonly City[] = [
   },
   ...swedenCities,
   ...germanyCities,
+  ...nordicCities,
 ];
 
 export function cityLandmarks(city: City): Landmark[] {

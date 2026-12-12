@@ -14,21 +14,21 @@ const { countries, cities, cityLandmarks, cityProgress } = load('src/cities.ts')
 const { landmarks, landmarkMapURL, landmarkXP, restoreLandmarkVisits } = load('src/landmarks.ts');
 const { restoreFamily, visitLandmark, replacePlayer } = load('src/journal.ts');
 const { initialRewards, reachedMilestones } = load('src/rewards.ts');
-assert.deepEqual(countries.map(c => c.id), ['sweden', 'germany']);
-assert.deepEqual(cities.map(c => c.id), ['gothenburg', 'stockholm', 'malmo', 'helsingborg', 'kalmar', 'uppsala', 'lund', 'visby', 'kiruna', 'ostersund', 'berlin', 'hamburg', 'munich', 'cologne', 'dresden', 'lubeck']);
+assert.deepEqual(countries.map(c => c.id), ['sweden', 'germany', 'denmark', 'norway']);
+assert.deepEqual(cities.map(c => c.id), ['gothenburg', 'stockholm', 'malmo', 'helsingborg', 'kalmar', 'uppsala', 'lund', 'visby', 'kiruna', 'ostersund', 'berlin', 'hamburg', 'munich', 'cologne', 'dresden', 'lubeck', 'copenhagen', 'aarhus', 'odense', 'helsingor', 'oslo', 'bergen', 'stavanger', 'trondheim']);
 const ids = new Set();
 for (const city of cities) {
   assert(countries.some(country => country.id === city.countryId));
   const places = cityLandmarks(city);
-  assert.equal(places.length, ['gothenburg','stockholm'].includes(city.id) ? 4 : city.countryId === 'germany' ? 6 : 5);
+  assert.equal(places.length, ['gothenburg','stockholm'].includes(city.id) ? 4 : city.countryId === 'sweden' ? 5 : 6);
   assert(city.description.length > 25);
   for (const place of places) {
     assert(!ids.has(place.id), 'globally unique IDs prevent cross-city XP collisions'); ids.add(place.id);
     assert(place.fact.length > 30 && place.fact.length < 330);
     assert(place.challenge.length > 20 && place.challenge.length < 220);
-    assert(city.countryId === 'germany'
-      ? place.latitude > 47 && place.latitude < 55.1 && place.longitude > 5.8 && place.longitude < 15.1
-      : place.latitude > 55 && place.latitude < 70 && place.longitude > 10 && place.longitude < 25);
+    const bounds = { sweden:[55,70,10,25], germany:[47,55.1,5.8,15.1], denmark:[54.5,58,8,15.3], norway:[58,71.5,4,32] }[city.countryId];
+    assert(bounds, 'every country needs a coordinate sanity check');
+    assert(place.latitude > bounds[0] && place.latitude < bounds[1] && place.longitude > bounds[2] && place.longitude < bounds[3]);
     const coordinates = place.latitude + ',' + place.longitude;
     assert.equal(new URL(landmarkMapURL(place, 'android')).searchParams.get('destination'), coordinates);
     assert.equal(new URL(landmarkMapURL(place, 'ios')).searchParams.get('daddr'), coordinates);
@@ -159,7 +159,7 @@ for (const selected of ['en','sv','en']) {
   params={id:'invalid'};assert(visibleText(cityPage()).includes(t.cityMissing));
   params={countryId:'invalid'};assert(visibleText(country()).includes(t.countryMissing));
 }
-console.log('SV/EN guide rendering passed: landing, countries, all 16 cities, all 84 descriptions/challenges, buttons, visited stamps, progress, missing pages, legacy links and language switching.');
+console.log('SV/EN guide rendering passed: landing, countries, all 24 cities, all 132 descriptions/challenges, buttons, visited stamps, progress, missing pages, legacy links and language switching.');
 
 const { appendCityPhoto } = load('src/city-photo.ts');
 const { memoryTitle, memoryCity } = load('src/memory-labels.ts');
@@ -181,8 +181,8 @@ for (const city of cities.slice(2)) {
   assert.equal(cityProgress(city,restoreFamily({version:2,language:'sv',activeId:player.id,players:[player]}).players[0].visitedLandmarks),city.landmarkIds.length);
   for(const other of cities.filter(item=>item.id!==city.id))assert.equal(cityProgress(other,player.visitedLandmarks),0);
 }
-assert.equal(landmarks.length,84);
-console.log('Swedish and German cities: 84 distinct tasks, bilingual album/photo titles, per-city progress, one-time XP and profile persistence passed.');
+assert.equal(landmarks.length,132);
+console.log('Four countries: 132 distinct tasks, bilingual album/photo titles, per-city progress, one-time XP and profile persistence passed.');
 
 assert.equal(localizeCountry(countries[1], 'sv').name, 'Tyskland');
 assert.equal(localizeCountry(countries[1], 'en').name, 'Germany');
@@ -193,4 +193,21 @@ for (const city of cities.filter(c => c.countryId === 'germany')) {
   assert.equal(cityProgress(city, player.visitedLandmarks), 6);
   assert.equal(cityProgress(cities[0], player.visitedLandmarks), 4);
   assert.deepEqual(player.memories, [memory]);
+}
+
+for (const [id,sv,en] of [['denmark','Danmark','Denmark'],['norway','Norge','Norway']]) {
+  const country=countries.find(c=>c.id===id);
+  assert.equal(localizeCountry(country,'sv').name,sv);
+  assert.equal(localizeCountry(country,'en').name,en);
+  assert.equal(cities.filter(c=>c.countryId===id).length,4);
+}
+const previousVisits=['lappstiftet','alvsborgsbron','berlin-gate'];
+for(const city of cities.filter(c=>['denmark','norway'].includes(c.countryId))) {
+  let player={...oldPlayer,visitedLandmarks:previousVisits};
+  for(const place of cityLandmarks(city)) player=visitLandmark(player,place.id);
+  const restored=restoreFamily(JSON.parse(JSON.stringify({version:2,language:'en',activeId:player.id,players:[player]}))).players[0];
+  assert.equal(landmarkXP(restored.visitedLandmarks),450);
+  assert(previousVisits.every(id=>restored.visitedLandmarks.includes(id)));
+  assert.deepEqual(restored.memories,[memory]);
+  assert.equal(cityProgress(city,restored.visitedLandmarks),6);
 }
