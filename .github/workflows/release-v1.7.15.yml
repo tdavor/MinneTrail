@@ -1,0 +1,75 @@
+name: Publish verified MinneTrail 1.7.15 APK
+on:
+  push:
+    branches: ["release/v1.7.15"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the APK-only build and tag the exact merged tree
+        run: |
+          set -euo pipefail
+          source_sha="acbb6df168571f612e8ac04de96a5d5799935491"
+          release_sha="bad024409629d61d7855cab2d9e7df5bbb060f4c"
+          source_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$source_sha" --jq '.tree.sha')"
+          release_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$release_sha" --jq '.tree.sha')"
+          [[ "$source_tree" == "$release_tree" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49030130133" > run.json
+          jq -e --arg sha "$source_sha" '.status == "completed" and .conclusion == "success" and .head_sha == $sha' run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49030130133/jobs" > jobs.json
+          jq -e '.jobs | length == 1 and all(.[]; .conclusion == "success" and .name == "windows / build (github)")' jobs.json
+          tag="v1.7.15"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$release_sha"
+          fi
+          actual=""
+          for attempt in {1..10}; do
+            actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)"
+            [[ "$actual" == "$release_sha" ]] && break
+            sleep 2
+          done
+          [[ "$actual" == "$release_sha" ]]
+      - name: Download and verify the signed APK
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49030130133/artifacts" > artifacts.json
+          jq -e '.artifacts | length == 1 and all(.[]; .name == "signed-apk-github")' artifacts.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16640998807" > apk.json
+          jq -e --arg sha "acbb6df168571f612e8ac04de96a5d5799935491" '.name == "signed-apk-github" and .expired == false and .workflow_run.head_sha == $sha' apk.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16640998807/zip" > apk.zip
+          echo "e521c4cecac4ebffcab522db6c6a8b7b84866298b19fc70fed56248dbada42df  apk.zip" | sha256sum --check
+          unzip -j apk.zip "Vastkustbus-v1.7.15.apk"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          aapt="$(find "$sdk/build-tools" -name aapt -type f | sort -V | tail -1)"
+          signer="$(find "$sdk/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          [[ -n "$aapt" && -n "$signer" ]]
+          "$aapt" dump permissions Vastkustbus-v1.7.15.apk > permissions.txt
+          if grep -Eq 'com.google.android.gms.permission.AD_ID|android.permission.ACCESS_ADSERVICES_(AD_ID|ATTRIBUTION|TOPICS)' permissions.txt; then
+            echo "Unexpected advertising identifier permission" >&2
+            exit 1
+          fi
+          "$aapt" dump xmltree Vastkustbus-v1.7.15.apk AndroidManifest.xml > manifest.txt
+          grep -F 'ca-app-pub-5491165047819615~4232739416' manifest.txt
+          "$aapt" dump badging Vastkustbus-v1.7.15.apk > identity.txt
+          grep -F "package: name='se.minnetrail.app' versionCode='31' versionName='1.7.15'" identity.txt
+          "$signer" verify --print-certs Vastkustbus-v1.7.15.apk > signature.txt
+          tr -d ':' < signature.txt | grep -F '008801eb1da9ff898eff1cc7aeab29e834d2f31e1a1e9c708d5c060fdd8bc1e4'
+          sha256sum Vastkustbus-v1.7.15.apk > SHA256SUMS.txt
+      - name: Publish the verified APK release
+        env:
+          RELEASE_NOTES: "SV: En liten tydligt märkt AdMob-banner längst ned på startskärmen, med barninställningar, innehållsklassning G och begäran om icke-personanpassade annonser. Döljs i inställningar, på andra skärmar och i bakgrunden. Uppdaterad integritetspolicy på svenska och engelska samt rättad policylänk. Uppdrag, XP, belöningar och fotoalbum bevaras. EN: A small labelled AdMob banner at the bottom of Home with child treatment, G content rating and non-personalized requests. Hidden in settings, on other screens and in the background. Updated Swedish/English privacy policy and fixed policy link. Existing missions, XP, rewards and photo memories are preserved. Version 1.7.15 (31), se.minnetrail.app. APK only."
+        run: |
+          set -euo pipefail
+          tag="v1.7.15"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "bad024409629d61d7855cab2d9e7df5bbb060f4c" ]]
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "MinneTrail 1.7.15" --notes "$RELEASE_NOTES" --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$tag" Vastkustbus-v1.7.15.apk SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$tag" --draft=false --latest --repo "$GITHUB_REPOSITORY"
