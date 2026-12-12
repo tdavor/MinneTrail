@@ -2,6 +2,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 function load(file,mocks={}){const e={};new Function('exports','require','__DEV__',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(e,n=>{if(n in mocks)return mocks[n];throw Error(n)},false);return e;}
 const policy=load('src/admob-policy.ts');
 const {normalize}=require('./ci/patch-admob-age.cjs');
+const {configure}=require('../plugins/with-admob-kotlin.cjs');
+const gradle=configure("classpath('org.jetbrains.kotlin:kotlin-gradle-plugin')");
+assert(gradle.includes('kotlin-gradle-plugin:2.2.20'));
+assert.equal(configure(gradle),gradle);
+assert.throws(()=>configure('changed build script'));
+
 const fixture='when (ageRestrictedTreatment) { \"CHILD\" -> child }';
 assert(normalize(fixture).includes('ageRestrictedTreatment?.uppercase()'));
 assert.equal(normalize(normalize(fixture)),normalize(fixture));
