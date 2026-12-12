@@ -1,3 +1,5 @@
+import { HomeAdBanner } from '../src/ad-banner';
+import { adCopy } from '../src/admob-policy';
 import { guideCopy } from '../src/city-copy';
 import { isPlayBuild, privacyURL } from '../src/distribution';
 import { useParentalGate } from '../src/parent-gate';
@@ -83,7 +85,7 @@ export default function Home() {
   }
 
   return (
-    <Page>
+    <Page footer={<HomeAdBanner language={language} visible={Boolean(profile) && !settings} />}>
       <View style={{ borderRadius: 30, overflow: 'hidden', backgroundColor: colors.paleBlue }}>
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants"
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
@@ -163,6 +165,7 @@ export default function Home() {
               {settings === 'about' && <>
                 <Text accessibilityRole="header" style={styles.heading}>{t.about} · {appName}</Text>
                 <Text style={styles.body}>{t.freeForever}</Text>
+                <Text style={styles.small}>{adCopy[language].detail}</Text>
                 <Text style={styles.body}>{t.appVersion} {Constants.expoConfig?.version ?? '–'}</Text>
                 <Button title={isPlayBuild ? t.playUpdates : updates.phase === 'checking' ? t.checkingUpdate : t.checkUpdate}
                   icon="cloud-download-outline" tone="quiet" disabled={updates.phase !== 'idle'}

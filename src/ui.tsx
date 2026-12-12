@@ -14,12 +14,13 @@ export const colors = {
 
 export type Icon = ComponentProps<typeof Ionicons>['name'];
 
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <View style={styles.page}>{children}</View>
       </ScrollView>
+      {footer}
     </SafeAreaView>
   );
 }
