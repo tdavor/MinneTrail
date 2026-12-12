@@ -9,6 +9,9 @@ on:
       release_tag:
         type: string
         default: ''
+      build_aab:
+        type: boolean
+        default: false
       build_only:
         type: boolean
         default: false
@@ -29,11 +32,12 @@ jobs:
       max-parallel: 1
       fail-fast: false
       matrix:
-        distribution: [github, play]
+        distribution: ${{ inputs.build_aab && fromJSON('["github","play"]') || fromJSON('["github"]') }}
     defaults:
       run:
         shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ". '{0}'"
     env:
+      MINNETRAIL_BUILD_AAB: ${{ inputs.build_aab }}
       CI: 'true'
       EXPO_NO_TELEMETRY: '1'
       EXPO_PUBLIC_DISTRIBUTION: ${{ matrix.distribution }}
@@ -100,7 +104,7 @@ jobs:
         run: python scripts/ci/windows-build.py sdk
       - name: Prepare and verify offline drawing model
         run: python scripts/ci/windows-build.py model
-      - name: Check app and build APK and AAB
+      - name: Check app and build requested Android files
         run: python scripts/ci/windows-build.py build
       - name: Sign and verify existing app identity
         if: ${{ !inputs.build_only }}

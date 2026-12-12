@@ -154,6 +154,13 @@ def verify_model(archive, member, source):
         raise RuntimeError('Packaged offline drawing model mismatch')
 
 
+def gradle_tasks():
+    tasks = [':informative-drawings:testReleaseUnitTest', ':app:assembleRelease']
+    if os.environ.get('MINNETRAIL_BUILD_AAB', 'false').lower() == 'true':
+        tasks.append(':app:bundleRelease')
+    return tasks
+
+
 def build(source, root):
     run('npm.cmd', 'ci', cwd=source)
     nested = source / 'node_modules/expo/node_modules/expo-font'
@@ -172,8 +179,7 @@ def build(source, root):
     if not replacements:
         raise RuntimeError('Generated signing configuration changed; refusing a debug-signed release')
     gradle.write_text(content, encoding='utf-8')
-    run(source / 'android/gradlew.bat', ':informative-drawings:testReleaseUnitTest',
-        ':app:assembleRelease', ':app:bundleRelease', '--no-daemon', '--max-workers=2',
+    run(source / 'android/gradlew.bat', *gradle_tasks(), '--no-daemon', '--max-workers=2',
         '-PreactNativeArchitectures=arm64-v8a,armeabi-v7a', cwd=source / 'android')
     apk = source / 'android/app/build/outputs/apk/release/app-release-unsigned.apk'
     if not apk.exists():
@@ -236,7 +242,7 @@ def sign(source, root):
         apk = output / f'Vastkustbus-{tag}.apk'
         run(signer, 'sign', '--key', key, '--cert', cert, '--out', apk, unsigned)
         run(signer, 'verify', '--verbose', '--print-certs', apk)
-        if distribution == 'play':
+        if distribution == 'play' and ':app:bundleRelease' in gradle_tasks():
             tool = root / 'bundletool-1.18.3.jar'
             if not tool.exists():
                 urllib.request.urlretrieve('https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar', tool)

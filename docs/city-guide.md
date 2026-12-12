@@ -1,10 +1,10 @@
 # Lär känna din stad
 
-Home → country → city → four or five places. The entire guide follows the app’s Swedish/English setting, including descriptions, challenges, counters, map actions, stamps and errors. English landmark text is exhaustive by ID in `src/city-copy.ts`; new cities must also supply an `en` name and description. Each place has a short read-aloud description, an outdoor mini-challenge, a map link and a one-time 50 XP check-in per child.
+Home → country → city → four, five or six places. The entire guide follows the app’s Swedish/English setting, including descriptions, challenges, counters, map actions, stamps and errors. English landmark text is exhaustive by ID in `src/city-copy.ts`; new cities must also supply an `en` name and description. Each place has a short read-aloud description, an outdoor mini-challenge, a map link and a one-time 50 XP check-in per child.
 
 `src/cities.ts` is the catalogue: add a country to `countries`, add its cities with matching `countryId`, then add stable landmark IDs in `src/landmarks.ts` and reference them in `landmarkIds`. No navigation screen changes are needed for another country. Keep IDs globally unique and stable.
 
-Göteborg now shows Läppstiftet, Slottsskogen, Skansen Kronan and Poseidon. Stockholm shows Stadshuset, Kungliga slottet, Stortorget and Vasamuseet. All challenges can be done outdoors; museum admission is not required. City counters count only that city’s catalogue entries (four for Göteborg/Stockholm, five for each added city). Previously saved visits to the four older Göteborg places retain their XP and reward progress. Those retired IDs cannot receive a new check-in. Existing Göteborg deep links remain supported.
+Göteborg now shows Läppstiftet, Slottsskogen, Skansen Kronan and Poseidon. Stockholm shows Stadshuset, Kungliga slottet, Stortorget and Vasamuseet. All challenges can be done outdoors; museum admission is not required. City counters count only that city’s catalogue entries (four for Göteborg/Stockholm, five for the other Swedish cities, six for German, Danish and Norwegian cities). Previously saved visits to the four older Göteborg places retain their XP and reward progress. Those retired IDs cannot receive a new check-in. Existing Göteborg deep links remain supported.
 
 Checks: `node scripts/check-cities.cjs` covers catalogue relationships, coordinates/map links, per-city progress, both journal versions, old XP and rewards, duplicate check-ins, independent child profiles and JSON persistence.
 
@@ -61,3 +61,30 @@ Fact references, checked 2026-12-01:
 - https://visitostersund.se/froson/
 
 Coordinates cross-checked using Wikimedia coordinate data and OpenStreetMap/Nominatim. OpenStreetMap data © OpenStreetMap contributors, ODbL: https://www.openstreetmap.org/copyright. Map buttons open the external provider with latitude/longitude and retain its navigation behaviour.
+
+
+## Denmark and Norway (2026-12-12)
+
+The catalogue now has four countries, 24 cities and 132 active landmarks. `src/nordic-cities.ts` adds Denmark (Copenhagen, Aarhus, Odense, Helsingør) and Norway (Oslo, Bergen, Stavanger, Trondheim), six places each. All new facts and challenges are original Swedish/English text. City routes, maps, camera/picker, common album, stamps and once-per-child 50 XP use the existing shared implementation. Legacy Swedish/German IDs and retired Göteborg visits stay valid.
+
+Challenges use public outdoor viewing areas: Oslo Opera is viewed from the ground-level square, Holmenkollen from the public road outside the venue, Marselisborg from the public Memorial Park below the palace garden, and Fløibanen from outside its lower station. No paid entry or journey is required. Follow local closures and signs when visiting.
+
+Reference sources checked 2026-12-12:
+- https://www.visitdenmark.com/denmark/destinations/copenhagen/must-sees
+- https://www.visitcopenhagen.com/copenhagen/things-to-do/museums-and-attractions/hans-christian-andersens-copenhagen
+- https://www.visitaarhus.dk/sites/visitaarhus.com/files/2024-06/Aarhus-map-2024.pdf
+- https://www.visitaarhus.com/aarhus-region/plan-your-trip/marselisborg-memorial-park-gdk653302
+- https://www.visitodense.com/tourist/see-do/the-iconic-buildings
+- https://hcandersenshus.dk/en/plan-your-visit/
+- https://www.visitodense.com/tourist/what-do/footsteps-hans-christian-andersen
+- https://www.visitcopenhagen.com/copenhagen/planning/helsingor-cathedral-skt-olai-gdk620731
+- https://detskerihelsingor.dk/brug-byen/kunst-i-det-offentlige-rum/
+- https://www.visitoslo.com/activities-and-attractions/10-suggestions/top-attractions
+- https://www.visitoslo.com/activities-and-attractions/boroughs/city-centre/attractions
+- https://en.visitbergen.com/ideas-and-inspiration/suggested-itineraries/48-hours-in-bergen
+- https://en.visitbergen.com/dbimgs/Bergen-map-2025.pdf
+- https://www.edgeofnorway.com/en/destinations/swords-in-rock
+- https://www.stavanger.kommune.no/kultur-og-fritid/tur-og-natur/52-hverdagsturer/bykulturen/
+- https://visittrondheim.no/en/activities-attractions/sightseeing/old-town-bridge/
+- https://visittrondheim.no/en/get-inspired/top-7-best-photo-spots-in-trondheim/
+- https://visittrondheim.no/en/about/trondheim/the-history-of-trondheim/

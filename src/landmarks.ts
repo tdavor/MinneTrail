@@ -1,3 +1,4 @@
+import { nordicLandmarks } from './nordic-cities';
 import { germanyLandmarks } from './germany-cities';
 import { swedenLandmarks } from './sweden-cities';
 export const landmarkCheckInXP = 50;
@@ -62,6 +63,7 @@ export const landmarks = [
   },
   ...swedenLandmarks,
   ...germanyLandmarks,
+  ...nordicLandmarks,
 ] as const;
 
 // These four former Göteborg entries are no longer shown in the four-stop guide.
