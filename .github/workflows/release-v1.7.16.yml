@@ -1,0 +1,76 @@
+name: Publish verified MinneTrail 1.7.16 APK
+on:
+  push:
+    branches: ["release/v1.7.16"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the APK-only build and tag the exact merged tree
+        run: |
+          set -euo pipefail
+          source_sha="622aa8b7deaddff6f67aac4fe8bf931ab5530043"
+          release_sha="d671042d9fd929dc7ae455e466f789e0ac78ccee"
+          source_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$source_sha" --jq '.tree.sha')"
+          release_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$release_sha" --jq '.tree.sha')"
+          [[ "$source_tree" == "$release_tree" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49087725223" > run.json
+          jq -e --arg sha "$source_sha" '.status == "completed" and .conclusion == "success" and .head_sha == $sha' run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49087725223/jobs" > jobs.json
+          jq -e '.jobs | length == 1 and all(.[]; .conclusion == "success" and .name == "windows / build (github)")' jobs.json
+          tag="v1.7.16"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$release_sha"
+          fi
+          actual=""
+          for attempt in {1..10}; do
+            actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)"
+            [[ "$actual" == "$release_sha" ]] && break
+            sleep 2
+          done
+          [[ "$actual" == "$release_sha" ]]
+      - name: Download and verify the signed APK
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49087725223/artifacts" > artifacts.json
+          jq -e '.artifacts | length == 1 and all(.[]; .name == "signed-apk-github")' artifacts.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16665487571" > apk.json
+          jq -e --arg sha "622aa8b7deaddff6f67aac4fe8bf931ab5530043" '.name == "signed-apk-github" and .expired == false and .workflow_run.head_sha == $sha' apk.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16665487571/zip" > apk.zip
+          echo "1ff0a975d0779389896e17f81954b8157ea428cba45745eeb24d8307b7c89351  apk.zip" | sha256sum --check
+          unzip -j apk.zip "Vastkustbus-v1.7.16.apk"
+          python3 -c 'import json,zipfile; c=json.loads(zipfile.ZipFile("Vastkustbus-v1.7.16.apk").read("assets/app.config")); assert c["version"]=="1.7.16"; assert c["extra"]["admobBannerId"]=="ca-app-pub-5491165047819615/2728086056"; print("Embedded banner configuration verified")'
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          aapt="$(find "$sdk/build-tools" -name aapt -type f | sort -V | tail -1)"
+          signer="$(find "$sdk/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          [[ -n "$aapt" && -n "$signer" ]]
+          "$aapt" dump permissions Vastkustbus-v1.7.16.apk > permissions.txt
+          if grep -Eq 'com.google.android.gms.permission.AD_ID|android.permission.ACCESS_ADSERVICES_(AD_ID|ATTRIBUTION|TOPICS)' permissions.txt; then
+            echo "Unexpected advertising identifier permission" >&2
+            exit 1
+          fi
+          "$aapt" dump xmltree Vastkustbus-v1.7.16.apk AndroidManifest.xml > manifest.txt
+          grep -F 'ca-app-pub-5491165047819615~4232739416' manifest.txt
+          "$aapt" dump badging Vastkustbus-v1.7.16.apk > identity.txt
+          grep -F "package: name='se.minnetrail.app' versionCode='32' versionName='1.7.16'" identity.txt
+          "$signer" verify --print-certs Vastkustbus-v1.7.16.apk > signature.txt
+          tr -d ':' < signature.txt | grep -F '008801eb1da9ff898eff1cc7aeab29e834d2f31e1a1e9c708d5c060fdd8bc1e4'
+          sha256sum Vastkustbus-v1.7.16.apk > SHA256SUMS.txt
+      - name: Publish the verified APK release
+        env:
+          RELEASE_NOTES: "SV: Åtgärdar att en tillfälligt misslyckad integritetskontroll eller annonsförfrågan dolde bannern tills appen startades om. Begränsade återförsök görs på startskärmen. Om appen visar ingen annons finns status, felkod, nytt försök och Googles testannons i Om. Testläget använder samma barn- och integritetsinställningar och återställs vid omstart. EN: Fixes a transient privacy or ad-loading failure permanently hiding the banner until restart. Adds bounded retries while Home is visible. About now shows ad status, SDK errors, a retry button and Google test-banner mode, with the same child/privacy checks and no persisted test mode. Existing missions, XP, rewards and memories are preserved. Version 1.7.16 (32), se.minnetrail.app. APK only."
+        run: |
+          set -euo pipefail
+          tag="v1.7.16"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')"
+          [[ "$actual" == "d671042d9fd929dc7ae455e466f789e0ac78ccee" ]]
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --draft --title "MinneTrail 1.7.16" --notes "$RELEASE_NOTES" --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release upload "$tag" Vastkustbus-v1.7.16.apk SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$tag" --draft=false --latest --repo "$GITHUB_REPOSITORY"
