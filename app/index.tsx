@@ -1,4 +1,4 @@
-import { HomeAdBanner } from '../src/ad-banner';
+import { AdDiagnostics, adRuntime, HomeAdBanner } from '../src/ad-banner';
 import { adCopy } from '../src/admob-policy';
 import { guideCopy } from '../src/city-copy';
 import { isPlayBuild, privacyURL } from '../src/distribution';
@@ -166,6 +166,11 @@ export default function Home() {
                 <Text accessibilityRole="header" style={styles.heading}>{t.about} · {appName}</Text>
                 <Text style={styles.body}>{t.freeForever}</Text>
                 <Text style={styles.small}>{adCopy[language].detail}</Text>
+                <AdDiagnostics language={language} canRetry={Boolean(profile)} onRetry={test => {
+                  void (async () => {
+                    if (await authorize('settings') && adRuntime.retryManually(test)) setSettings(undefined);
+                  })();
+                }} />
                 <Text style={styles.body}>{t.appVersion} {Constants.expoConfig?.version ?? '–'}</Text>
                 <Button title={isPlayBuild ? t.playUpdates : updates.phase === 'checking' ? t.checkingUpdate : t.checkUpdate}
                   icon="cloud-download-outline" tone="quiet" disabled={updates.phase !== 'idle'}
